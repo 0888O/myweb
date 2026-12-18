@@ -29,6 +29,7 @@
 <nav aria-label="主要導覽" class="desktop-nav">
 <a class="nav-link nav-about" href="#about">關於我</a>
 <a class="nav-link nav-server" href="#server">伺服器</a>
+<a class="nav-link nav-bots" href="#bots">機器人</a>
 <a class="nav-link nav-gallery" href="#gallery">相簿</a>
 <a class="nav-link nav-goals" href="#goals">小遊戲</a>
 <a class="nav-link nav-guestbook" href="#guestbook">留言板</a>
@@ -288,6 +289,65 @@
 </div>
 </section>
 
+
+<section class="section bots-section" id="bots">
+<div class="section-heading">
+<div>
+<span class="eyebrow bots-eyebrow">DISCORD BOTS</span>
+<h2 class="section-title bots-title">我的機器人</h2>
+</div>
+<p class="section-description bots-description">我自己寫的 Discord 機器人，都可以在後台管理設定。</p>
+</div>
+<div class="bots-grid">
+
+<article class="bot-card panel-block panel-stone">
+<span class="server-mini-label">光崽集散地專屬</span>
+<h3 class="server-name">skybot</h3>
+<p class="server-copy skybot-copy">為光遇社群「光崽集散地」打造的機器人，負責成員管理、通知與社群互動。</p>
+<div class="server-features server-feature-cards">
+<span><i class="fa-solid fa-square"></i><span class="skybot-feature-one">成員等級</span></span>
+<span><i class="fa-solid fa-square"></i><span class="skybot-feature-two">定時通知</span></span>
+<span><i class="fa-solid fa-square"></i><span class="skybot-feature-three">客服單</span></span>
+<span><i class="fa-solid fa-square"></i><span class="skybot-feature-four">光遇知識庫</span></span>
+</div>
+<div class="bot-actions">
+<!-- 填入光崽集散地的邀請連結後，拿掉 hidden -->
+<a class="discord-link-btn skybot-join-btn" href="#" rel="noopener noreferrer" target="_blank" hidden>
+<i class="fa-brands fa-discord"></i>
+<span class="skybot-join-text">加入光崽集散地</span>
+</a>
+<a class="discord-link-btn bot-dash-btn" href="https://dash.08home.com" rel="noopener noreferrer" target="_blank">
+<i class="fa-solid fa-gauge"></i>
+<span class="skybot-dash-text">管理後台</span>
+</a>
+</div>
+</article>
+
+<article class="bot-card panel-block panel-stone">
+<span class="server-mini-label">公開機器人</span>
+<h3 class="server-name">08bot <span class="bot-badge bot-dev-badge">開發中</span></h3>
+<p class="server-copy bot08-copy">多功能 Discord 機器人，以音樂與語音功能為核心，也提供歡迎訊息、伺服器紀錄等日常功能。</p>
+<div class="server-features server-feature-cards">
+<span><i class="fa-solid fa-square"></i><span class="bot08-feature-one">歡迎訊息</span></span>
+<span><i class="fa-solid fa-square"></i><span class="bot08-feature-two">伺服器紀錄</span></span>
+<span><i class="fa-solid fa-square"></i><span class="bot08-feature-three">音樂</span></span>
+<span><i class="fa-solid fa-square"></i><span class="bot08-feature-four">TTS 語音</span></span>
+</div>
+<div class="bot-actions">
+<!-- 上線後換成邀請連結：把 span 改成 a 並加上 href -->
+<span class="discord-link-btn bot-btn-disabled" aria-disabled="true">
+<i class="fa-brands fa-discord"></i>
+<span class="bot08-invite-text">邀請到伺服器</span>
+</span>
+<a class="discord-link-btn bot-dash-btn" href="https://dash.08home.com" rel="noopener noreferrer" target="_blank">
+<i class="fa-solid fa-gauge"></i>
+<span class="bot08-dash-text">管理後台</span>
+</a>
+</div>
+</article>
+
+</div>
+</section>
 
 <section class="section gallery-section" id="gallery">
 <div class="section-heading">
@@ -728,6 +788,26 @@ const content = {
         brandSubtitle: "空八控控",
         navAbout: "關於我",
         navServer: "伺服器",
+        navBots: "機器人",
+        botsEyebrow: "DISCORD BOTS",
+        botsTitle: "我的機器人",
+        botsDescription: "我自己寫的 Discord 機器人，都可以在後台管理設定。",
+        skybotLabel: "光崽集散地專屬",
+        skybotCopy: "為光遇社群「光崽集散地」打造的機器人，負責成員管理、通知與社群互動。",
+        skybotF1: "成員等級",
+        skybotF2: "定時通知",
+        skybotF3: "客服單",
+        skybotF4: "光遇知識庫",
+        skybotJoin: "加入光崽集散地",
+        botDash: "管理後台",
+        bot08Label: "公開機器人",
+        bot08Badge: "開發中",
+        bot08Copy: "多功能 Discord 機器人，以音樂與語音功能為核心，也提供歡迎訊息、伺服器紀錄等日常功能。",
+        bot08F1: "歡迎訊息",
+        bot08F2: "伺服器紀錄",
+        bot08F3: "音樂",
+        bot08F4: "TTS 語音",
+        bot08Invite: "邀請到伺服器",
         navGallery: "遊戲畫面",
         navGoals: "小遊戲",
         langButton: "EN",
@@ -801,6 +881,26 @@ const content = {
         brandSubtitle: "KongBa",
         navAbout: "About",
         navServer: "Server",
+        navBots: "Bots",
+        botsEyebrow: "DISCORD BOTS",
+        botsTitle: "My bots",
+        botsDescription: "Discord bots I built myself, each with its own admin dashboard.",
+        skybotLabel: "Made for 光崽集散地",
+        skybotCopy: "A bot built for the Sky community 光崽集散地: member management, notifications and community interaction.",
+        skybotF1: "Member levels",
+        skybotF2: "Scheduled notices",
+        skybotF3: "Support tickets",
+        skybotF4: "Sky knowledge base",
+        skybotJoin: "Join 光崽集散地",
+        botDash: "Dashboard",
+        bot08Label: "Public bot",
+        bot08Badge: "In development",
+        bot08Copy: "A multi-purpose Discord bot centred on music and voice, plus everyday features like welcome messages and server logs.",
+        bot08F1: "Welcome messages",
+        bot08F2: "Server logs",
+        bot08F3: "Music",
+        bot08F4: "TTS voice",
+        bot08Invite: "Invite to server",
         navGallery: "Screenshots",
         navGoals: "Mini Games",
         langButton: "中",
@@ -896,6 +996,27 @@ function updateContent() {
     setText('.brand-subtitle', t.brandSubtitle);
     setText('.nav-about', t.navAbout);
     setText('.nav-server', t.navServer);
+    setText('.nav-bots', t.navBots);
+    setText('.bots-eyebrow', t.botsEyebrow);
+    setText('.bots-title', t.botsTitle);
+    setText('.bots-description', t.botsDescription);
+    setText('#bots .bot-card:nth-child(1) .server-mini-label', t.skybotLabel);
+    setText('.skybot-copy', t.skybotCopy);
+    setText('.skybot-feature-one', t.skybotF1);
+    setText('.skybot-feature-two', t.skybotF2);
+    setText('.skybot-feature-three', t.skybotF3);
+    setText('.skybot-feature-four', t.skybotF4);
+    setText('.skybot-join-text', t.skybotJoin);
+    setText('.skybot-dash-text', t.botDash);
+    setText('#bots .bot-card:nth-child(2) .server-mini-label', t.bot08Label);
+    setText('.bot-dev-badge', t.bot08Badge);
+    setText('.bot08-copy', t.bot08Copy);
+    setText('.bot08-feature-one', t.bot08F1);
+    setText('.bot08-feature-two', t.bot08F2);
+    setText('.bot08-feature-three', t.bot08F3);
+    setText('.bot08-feature-four', t.bot08F4);
+    setText('.bot08-invite-text', t.bot08Invite);
+    setText('.bot08-dash-text', t.botDash);
     setText('.nav-gallery', t.navGallery);
     setText('.nav-goals', t.navGoals);
     setText('.lang-switch-btn .btn-text', t.langButton);

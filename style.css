@@ -1114,6 +1114,9 @@ body::before {
 #server .section-title,
 #server .section-description,
 #server .eyebrow,
+#bots .section-title,
+#bots .section-description,
+#bots .eyebrow,
 #gallery .section-title,
 #gallery .section-description,
 #gallery .eyebrow,
@@ -1127,6 +1130,7 @@ body::before {
 
 #about .eyebrow,
 #server .eyebrow,
+#bots .eyebrow,
 #gallery .eyebrow,
 #goals .eyebrow {
     color: #e8f7d8;
@@ -7668,5 +7672,63 @@ html[data-theme="dark"]
     .game-radar-axis {
         animation:
             none !important;
+    }
+}
+
+/* ===== 我的機器人 ===== */
+.bots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.bot-card {
+    display: flex;
+    flex-direction: column;
+    border: 3px solid var(--line);
+}
+
+.bot-card .bot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.bot-actions [hidden] {
+    display: none;
+}
+
+.bot-dash-btn {
+    background: var(--dirt);
+}
+
+.bot-btn-disabled {
+    background: #8a8f98;
+    cursor: not-allowed;
+    opacity: .7;
+}
+
+.bot-btn-disabled:hover {
+    transform: none;
+    box-shadow: 0 4px 0 var(--button-shadow);
+}
+
+.bot-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border: 2px solid var(--line);
+    background: #f2c94c;
+    color: #3a2f22;
+    font-size: .7rem;
+    font-weight: 900;
+    vertical-align: middle;
+}
+
+@media (max-width: 760px) {
+    .bots-grid {
+        grid-template-columns: 1fr;
     }
 }

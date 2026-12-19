@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import * as C from './pit-core.js';
-import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js';
-import { KINDS, DEFAULT_INV, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js';
+import * as C from './pit-core.js?v=2';
+import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js?v=2';
+import { KINDS, DEFAULT_INV, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js?v=2';
 
 const $ = id => document.getElementById(id);
 export const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://pit-api.08home.com';

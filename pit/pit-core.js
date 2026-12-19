@@ -189,7 +189,7 @@ export function computeDamage(att, tgt, ctx, now = 0) {
 export const drawTime = loadout => 1.0 * (1 - T.quick_draw[lvl(loadout, 'bow', 'quick_draw')]);
 export const WALK = 4.317, SPRINT = 5.612;
 export const moveSpeed = (loadout, sprint = true) => (sprint ? SPRINT : WALK) * (1 + T.speed_pants[lvl(loadout, 'armor', 'speed_pants')]);
-export const START_ARROWS = 32, EAT_TIME = 1.6;
+export const START_ARROWS = 32, EAT_TIME = 1.6, COMBAT_TIME = 6, CMD_COOLDOWN = 10;
 export const blinkCooldown = loadout => T.blink_bow[lvl(loadout, 'bow', 'blink_bow')];
 export const volleyCount = loadout => T.volley[lvl(loadout, 'bow', 'volley')] || 1;
 
@@ -414,11 +414,48 @@ export class Arena {
       }
       case 'chat': {
         const text = String(m.text || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120);
+        if (text.startsWith('/')) return this.command(p, text.toLowerCase());
         if (text && this.t - (p.lastChat || -9) > 0.8) { p.lastChat = this.t; this.h.broadcast({ t: 'chat', pid, name: p.name, lv: levelFromXp(p.xp, p.prestige).lv, pr: p.prestige, text }); }
         return;
       }
       case 'loadout': if (inSpawn(p)) { p.loadout = validateLoadout(m.loadout); p.maxHp = maxHpOf(p.loadout); p.hp = Math.min(p.hp, p.maxHp); this.sendSelf(p); this.h.broadcast({ t: 'roster', p: this.pub(p) }); } return;
     }
+  }
+  // 指令（照 pit.wiki）：/spawn、/respawn 傳送回重生點（戰鬥中不能用），/oof 立刻死亡；兩者共用 10 秒冷卻
+  command(p, text) {
+    const say = (t, bad) => this.h.send(p.pid, { t: 'msg', text: t, bad });
+    const cmd = text.split(/\s+/)[0];
+    if (cmd !== '/spawn' && cmd !== '/respawn' && cmd !== '/oof') return say('指令：/spawn（或 /respawn）回重生點、/oof 立刻死亡', true);
+    if (!p.alive) return;
+    const cd = CMD_COOLDOWN - (this.t - (p.lastCmd ?? -99));
+    if (cd > 0) return say(`指令冷卻中，還要 ${Math.ceil(cd)} 秒`, true);
+    if (cmd === '/oof') {
+      p.lastCmd = this.t;
+      const k = this.players.get(p.lastAttacker);
+      if (k && k !== p && this.t - p.lastHurt < COMBAT_TIME) return this.kill(k, p); // 戰鬥中自殺，擊殺算給最後打你的人
+      return this.die(p);
+    }
+    if (inSpawn(p)) return say('你已經在重生點了', true);
+    const fight = COMBAT_TIME - (this.t - Math.max(p.lastHurt, p.lastCombat ?? -99));
+    if (fight > 0) return say(`戰鬥中不能回重生點，還要 ${Math.ceil(fight)} 秒`, true);
+    p.lastCmd = this.t;
+    this.teleportSpawn(p);
+    say('已傳送回重生點');
+  }
+  teleportSpawn(p) {
+    for (let i = 0; i < 30; i++) { // 找一個不會卡進牆或燈柱的位置
+      const a = this.rand() * Math.PI * 2, r = HOLE_R + 2 + this.rand() * (SPAWN_R - HOLE_R - 5.5);
+      p.x = Math.cos(a) * r; p.z = Math.sin(a) * r;
+      if (!blocked(this.map, p.x, SPAWN_Y, p.z)) break;
+    }
+    p.y = SPAWN_Y; p.vx = p.vy = p.vz = 0;
+    if (p.ai) p.ai.wander = null;
+    this.h.broadcast({ t: 'respawn', pid: p.pid, p: [p.x, p.y, p.z] });
+  }
+  die(v) { // 沒有擊殺者的死亡（/oof）
+    v.hp = 0; v.deaths++; v.streak = 0; v.bounty = 0; v.assist.clear();
+    this.h.broadcast({ t: 'kill', k: null, v: v.pid, gold: 0, xp: 0, bounty: 0, streak: 0 });
+    this.respawn(v);
   }
   hit(att, m) {
     const tgt = this.players.get(m.target | 0);
@@ -428,9 +465,11 @@ export class Arena {
     if (weapon !== 'bow') {
       if (dist > 6 || this.t - att.lastSwing < 0.24) return; // 6 格 = 3 格攻擊距離 + 延遲
       att.lastSwing = this.t;
+      att.lastCombat = this.t;
       att.hits++;
     } else if (dist > 90 || (!att.bot && this.t - att.lastArrow > 6)) return;
     if (this.t - tgt.lastHurt < 0.45) return; // 無敵幀（Minecraft 約 0.5 秒）
+    att.lastCombat = this.t;
     const crit = weapon !== 'bow' && !!m.crit;
     let bill = false;
     const bl = lvl(att.loadout, 'sword', 'billionaire');
@@ -521,14 +560,7 @@ export class Arena {
     Object.assign(p, { alive: true, maxHp: maxHpOf(p.loadout), chest: 0, boots: 0, dsword: 0, extraArmor: 0, firstAid: 0, arrows: START_ARROWS, apples: 0, absorb: 0,
       strengthUntil: 0, speedUntil: 0, regenUntil: 0, regen2Until: 0, lastHurt: -99, lifeKills: 0, phoenixUsed: false, hits: 0, eatStart: 0 });
     p.hp = p.maxHp;
-    for (let i = 0; i < 30; i++) { // 找一個不會卡進牆或燈柱的位置
-      const a = this.rand() * Math.PI * 2, r = HOLE_R + 2 + this.rand() * (SPAWN_R - HOLE_R - 5.5);
-      p.x = Math.cos(a) * r; p.z = Math.sin(a) * r;
-      if (!blocked(this.map, p.x, SPAWN_Y, p.z)) break;
-    }
-    p.y = SPAWN_Y; p.vx = p.vy = p.vz = 0;
-    if (p.ai) p.ai.wander = null;
-    this.h.broadcast({ t: 'respawn', pid: p.pid, p: [p.x, p.y, p.z] }); this.sendSelf(p);
+    this.teleportSpawn(p); this.sendSelf(p);
     this.h.broadcast({ t: 'roster', p: this.pub(p) });
   }
   use(p, item) {

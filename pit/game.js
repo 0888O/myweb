@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import * as C from './pit-core.js?v=3';
-import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js?v=3';
-import { KINDS, DEFAULT_INV, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js?v=3';
+import * as C from './pit-core.js?v=4';
+import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js?v=4';
+import { KINDS, DEFAULT_INV, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js?v=4';
 
 const $ = id => document.getElementById(id);
 export const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://pit-api.08home.com';
@@ -721,9 +721,13 @@ function onMsg(m, now) {
     }
     case 'kill': {
       const kn = nameOf(m.k), vn = nameOf(m.v);
+      if (m.v === G.me) { G.myHp = G.self.maxHp || 20; G.selfAv?.setArmor(0, 0); } else G.avatars.get(m.v)?.setArmor(0, 0);
       const pos = m.v === G.me ? G.pos : G.avatars.get(m.v)?.pos;
       if (pos) { burst(pos.x, pos.y + 1, pos.z, 0xd8263a, 30, 6, 0.9); burst(pos.x, pos.y + 1, pos.z, 0xffcf3a, 12, 4, 1); }
-      if (m.k === G.me) {
+      if (m.k == null) { // /oof
+        if (m.v === G.me) { Sfx.death(); G.drawing = false; G.eatStart = 0; big('你陣亡了！', '/oof', '#ff4a5a'); }
+        feed(`${vn} <span class="sys">死了</span>`, m.v === G.me ? 'mine' : 'sys');
+      } else if (m.k === G.me) {
         Sfx.kill(); feed(`<b class="k">擊殺！</b> 你擊殺了 ${vn} <span class="g">+${m.gold}g</span> <span class="x">+${m.xp}XP</span>${m.bounty ? ` <span class="g">（懸賞 ${m.bounty}g）</span>` : ''}`, 'mine');
         if (m.streak >= 3 && (m.streak <= 3 || m.streak % 5 === 0)) big(`${m.streak} 連殺！`);
       } else if (m.v === G.me) {
@@ -737,8 +741,8 @@ function onMsg(m, now) {
     case 'bounty': feed(`<b class="g">懸賞！</b> ${nameOf(m.pid)} 的懸賞增加 <span class="g">+${m.add}g</span>（共 ${m.total}g）`, m.pid === G.me ? 'mine' : 'sys'); if (m.pid === G.me) Sfx.coin(); break;
     case 'assist': feed(`<b class="a">助攻</b> 擊殺 ${esc(m.name)} <span class="g">+${m.gold}g</span>`, 'mine'); break;
     case 'respawn': {
-      if (m.pid === G.me) { Object.assign(G.pos, { x: m.p[0], y: m.p[1], z: m.p[2], vx: 0, vy: 0, vz: 0 }); G.tp = true; G.myHp = G.self.maxHp || 20; G.selfAv?.setArmor(0, 0); }
-      const a = G.avatars.get(m.pid); if (a) { a.buf.length = 0; a.setArmor(0, 0); }
+      if (m.pid === G.me) { Object.assign(G.pos, { x: m.p[0], y: m.p[1], z: m.p[2], vx: 0, vy: 0, vz: 0 }); G.tp = true; }
+      const a = G.avatars.get(m.pid); if (a) a.buf.length = 0;
       break;
     }
     case 'arrow': if (m.pid !== G.me) for (let i = 0; i < (m.n || 1); i++) { const v = m.v.slice(); if (i) { v[0] += (Math.random() - 0.5) * 5; v[2] += (Math.random() - 0.5) * 5; } spawnArrow(m.p, v, { mine: false }); } break;

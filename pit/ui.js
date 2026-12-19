@@ -1,5 +1,5 @@
-import * as C from './pit-core.js?v=3';
-import { startGame, setLoadout, setEditorOpen, settings, saveSettings, API, Sfx } from './game.js?v=3';
+import * as C from './pit-core.js?v=4';
+import { startGame, setLoadout, setEditorOpen, settings, saveSettings, API, Sfx } from './game.js?v=4';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

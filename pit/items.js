@@ -1,5 +1,5 @@
 // 物品：像素圖示（程式繪製）與說明文字
-import * as C from './pit-core.js?v=3';
+import * as C from './pit-core.js?v=4';
 
 export const KINDS = ['sword', 'bow', 'apple', 'first_aid', 'arrow']; // index = 網路上的手持物編號，5 = 空手
 export const DEFAULT_INV = ['sword', 'bow', 'apple', 'first_aid', null, null, null, null, 'arrow', ...Array(27).fill(null)];

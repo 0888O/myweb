@@ -36,6 +36,7 @@ const DEF = {
   log_top: (set, s) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const r = Math.hypot(x - 7.5, y - 7.5); set(x, y, r > 7 ? [74, 50, 32] : shade(hex(Math.floor(r) % 3 === 0 ? 0x9c7a4c : 0xb8925e), 0.9 + rnd() * 0.15)); } },
   leaves: (set, s) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const hole = rnd() < 0.18; set(x, y, shade(hex(0x3f8f35), 0.7 + rnd() * 0.5), hole ? 0 : 255); } },
   cherry: (set, s) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const hole = rnd() < 0.15; set(x, y, shade(hex(rnd() < 0.2 ? 0xffd2e6 : 0xf49ac1), 0.82 + rnd() * 0.3), hole ? 0 : 255); } },
+  glass: (set, s) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const edge = x === 0 || y === 0 || x === 15 || y === 15, streak = (x - y === 4 || x - y === 5) && x > 3 && x < 11; set(x, y, edge ? [200, 230, 240] : [230, 245, 255], edge ? 255 : streak ? 140 : 40); } },
   lantern: (set, s) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const frame = x < 2 || x > 13 || y < 2 || y > 13 || x === 7 || x === 8; set(x, y, frame ? [60, 50, 40] : shade([255, 196, 90], 0.85 + rnd() * 0.3)); } },
 };
 
@@ -53,10 +54,11 @@ export function blockMaterial(type) {
     case 'rune': return std('rune', { emissive: 0x3a8fff, emissiveIntensity: 0.45, emissiveMap: tex('rune') });
     case 'lantern': return std('lantern', { emissive: 0xffb347, emissiveIntensity: 1, emissiveMap: tex('lantern') });
     case 'gold': return std('gold', { emissive: 0x332200 });
+    case 'glass': return std('glass', { transparent: true, depthWrite: false });
     default: return std(type);
   }
 }
-export const TRANSPARENT = new Set(['leaves', 'cherry', 'lantern']);
+export const TRANSPARENT = new Set(['leaves', 'cherry', 'lantern', 'glass']);
 
 // 玩家臉部材質
 export function faceTexture(skin, hair, eye) {

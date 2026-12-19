@@ -18,7 +18,7 @@ async function loadProfile() {
   renderProfile(); renderSets(); renderMode();
 }
 function renderProfile() {
-  const L = C.levelFromXp(profile.xp), cost = C.PRESTIGE_GOLD(profile.prestige);
+  const L = C.levelFromXp(profile.xp, profile.prestige), cost = C.PRESTIGE_GOLD(profile.prestige);
   $('profile').innerHTML = `
     <div class="row" style="justify-content:space-between"><h3 style="margin:0">👤 我的資料</h3>${offline ? '<span class="err">離線（只能打 AI，不存檔）</span>' : ''}</div>
     <div class="lv" style="color:${C.levelColor(L.lv)}">${profile.prestige ? `<span style="color:var(--gold)">${C.ROMAN[profile.prestige]}·</span>` : ''}[${L.lv}]</div>

@@ -53,7 +53,40 @@ export const ENCHANTS = {
   phoenix:      { slot: 'armor', rare: true,  name: '鳳凰',     desc: l => `每條命一次：致命傷害時改成回滿血${l > 1 ? `，並 ${[0, 0, 10, 30][l]}% 傷害 12 秒` : ''}` },
   solitude:     { slot: 'armor', rare: true,  name: '孤狼',     desc: l => `7 格內不超過 ${l >= 3 ? 2 : 1} 名玩家時，受到傷害 -${[0, 40, 50, 60][l]}%` },
   wrath:        { slot: 'armor', rare: true,  name: '不朽',     desc: l => `連殺 ${[0, 5, 4, 3][l]} 次以上時受到傷害 -20%` },
+  // ── 深紅褲專屬（pit.wiki Rage Pants，pool: 'rage'）──
+  brakes:       { slot: 'armor', pool: 'rage', rare: false, name: '煞車',     desc: l => l > 1 ? `被比你高的玩家打時傷害 -${[0, 0, 5, 10][l]}%` : '對方速度降到 I（本遊戲速度只有 I 級）' },
+  french:       { slot: 'armor', pool: 'rage', rare: false, name: '法式風格', desc: l => `對戴金頭盔的玩家傷害 +${[0, 0.5, 1, 1.5][l]} 心` },
+  heigh_ho:     { slot: 'armor', pool: 'rage', rare: false, name: '破鏡',     desc: l => `對穿「鏡反」褲子的玩家傷害 +${[0, 0.5, 1, 1.5][l]} 心` },
+  new_deal:     { slot: 'armor', pool: 'rage', rare: false, name: '新政',     desc: l => `「富豪」對你無效${l > 1 ? `，受到所有傷害 -${[0, 0, 4, 8][l]}%` : ''}` },
+  toxic:        { slot: 'armor', pool: 'rage', rare: false, name: '劇毒',     desc: l => `打中時對方中毒 30 秒，每層回復量 -2%，最多 ${[0, 10, 15, 20][l]} 層` },
+  sybil:        { slot: 'armor', pool: 'rage', rare: false, name: '分身',     desc: l => `附魔判定人數時你算 ${[0, 2, 3, 4][l]} 人` },
+  regularity:   { slot: 'armor', pool: 'rage', rare: true,  name: '規律',     desc: l => `近戰一擊低於 ${[0, 1.1, 1.3, 1.5][l]} 心時自動再打一次（${[0, 45, 60, 75][l]}% 傷害）` },
+  think_people: { slot: 'armor', pool: 'rage', rare: true,  name: '為民著想', desc: l => `你和 10 格內的玩家不受斷頭台、雷霆連擊影響${l > 1 ? `，受到這兩種武器傷害 -${[0, 0, 10, 20][l]}%` : ''}` },
+  // ── 黑褲專屬（pit.wiki Dark Pants，pool: 'dark'，只有一個等級）。本遊戲每個人都穿皮褲 = 皆算「穿皮甲」──
+  somber:       { slot: 'armor', pool: 'dark', rare: false, name: '陰鬱',     desc: () => '神秘附魔對你無效；你也不能用神秘附魔' },
+  grim_reaper:  { slot: 'armor', pool: 'dark', rare: false, name: '死神',     desc: () => '10 格內有人死亡時你算助攻；擊殺金幣、經驗 -80%' },
+  hedge_fund:   { slot: 'armor', pool: 'dark', rare: false, name: '避險基金', desc: () => '擊殺 +6g，對方穿有附魔的褲子再 +66g；死亡扣 50g' },
+  mind_assault: { slot: 'armor', pool: 'dark', rare: false, name: '心靈衝擊', desc: () => '傷害 -60%，12 格內每個穿皮甲的玩家（含自己）+0.75 心，最多 +8 心' },
+  misery:       { slot: 'armor', pool: 'dark', rare: false, name: '悲慘',     desc: () => '每次攻擊多 0.5 心真實傷害；每次被打多受 0.3 心真實傷害' },
+  needless:     { slot: 'armor', pool: 'dark', rare: false, name: '無謂受苦', desc: () => '被玩家殺一次後，每次重生有 30 心吸收；完全不能回血' },
+  sanguisuge:   { slot: 'armor', pool: 'dark', rare: false, name: '吸血鬼',   desc: () => '打中時回 0.5 心（冷卻 2 秒）；回復效果對你無效' },
+  spite:        { slot: 'armor', pool: 'dark', rare: false, name: '怨恨',     desc: () => '對穿皮甲的玩家傷害 +20%；受到他們的傷害 +5%' },
+  venom:        { slot: 'armor', pool: 'dark', rare: true,  name: '蛇毒連擊', desc: () => '每第 3 擊讓對方中毒 12 秒、自己 24 秒；中毒的人獲得「陰鬱」' },
+  nostalgia:    { slot: 'armor', pool: 'dark', rare: true,  name: '懷舊',     desc: () => '受到傷害 -10%' },
 };
+// 褲子種類：五色神秘褲（一般附魔）、深紅褲（可放深紅褲附魔）、黑褲（陰鬱＋最多 1 個黑褲附魔）
+export const PANTS = {
+  red:    { name: '紅色神秘褲', color: '#ff5555' }, orange: { name: '橘色神秘褲', color: '#ffaa00' }, yellow: { name: '黃色神秘褲', color: '#ffff55' },
+  green:  { name: '綠色神秘褲', color: '#55ff55' }, blue:   { name: '藍色神秘褲', color: '#5555ff' },
+  rage:   { name: '深紅褲', color: '#780000' }, dark: { name: '黑褲', color: '#1a1a1a' },
+};
+// 特殊護甲（pit.wiki：Golden Helmet / Archangel Chestplate / Armageddon Boots）
+export const GEAR = {
+  golden_helmet: { name: '金頭盔',       slot: 'helmet', color: '#ffd84a', armor: 0.08, desc: '皇族：擊殺經驗 +10%（+2 護甲）' },
+  archangel:     { name: '大天使胸甲',   slot: 'chest',  color: '#6fe8e0', armor: 0.12, desc: '守護者：受到傷害 -10%（鑽石胸甲 +8 護甲）' },
+  armageddon:    { name: '末日靴',       slot: 'boots',  color: '#c62828', armor: 0,    desc: '內在邪惡：你的攻擊無視「陰鬱」（皮靴，護甲同鎖鏈靴）' },
+};
+export const hasGear = (lo, k) => !!lo.gear?.includes(k);
 const T = {
   sharp: [0, .04, .07, .12], combo_dmg: [0, .2, .3, .45], combo_dmg_n: [0, 4, 3, 3], combo_heal: [0, 1.6, 3.2, 4.8], lifesteal: [0, .04, .08, .13],
   punisher: [0, .06, .12, .18], king_slayer: [0, .07, .13, .2], pain_focus: [0, .01, .02, .05], bounty_hunt: [0, .07, .15, .25],
@@ -66,12 +99,14 @@ const T = {
   peroxide: [0, .5, .8, 1.2], golden_heart: [0, 1, 2, 4], speed_pants: [0, .05, .1, .2], gold_boost: [0, .15, .3, .45], gold_bump: [0, 4, 8, 12],
   xp_boost: [0, .1, .2, .3], xp_bump: [0, 2, 4, 6], pebble: [0, 10, 20, 30], mirror: [0, .25, .5, .75], phoenix: [0, 0, .1, .3],
   solitude: [0, .4, .5, .6], wrath: [0, 5, 4, 3],
+  brakes: [0, 0, .05, .1], french: [0, 1, 2, 3], heigh_ho: [0, 1, 2, 3], new_deal: [0, 0, .04, .08], toxic: [0, 10, 15, 20], sybil: [0, 2, 3, 4],
+  regularity: [0, 2.2, 2.6, 3], regularity_pct: [0, .45, .6, .75], think_people: [0, 0, .1, .2],
 };
 export const SLOTS = { sword: '神秘之劍', bow: '神秘之弓', armor: '神秘護褲' };
 export const MAX_ENCH = 3;      // 每件最多 3 個附魔
 export const MAX_TOKENS = 8;    // 每件等級總和上限（階級 III）
 export const MAX_RARE = 1;      // 每件最多 1 個稀有附魔
-export const tierOf = item => { const t = item.reduce((s, e) => s + e[1], 0); return t >= 6 ? 3 : t >= 3 ? 2 : t > 0 ? 1 : 0; };
+export const tierOf = item => { if (item.some(e => ENCHANTS[e[0]]?.pool === 'dark')) return item.length; const t = item.reduce((s, e) => s + e[1], 0); return t >= 6 ? 3 : t >= 3 ? 2 : t > 0 ? 1 : 0; };
 
 export const PRESETS = [
   { key: 'default', name: '預設套裝', color: '#ffb020', loadout: {
@@ -93,24 +128,45 @@ export const PRESETS = [
   { key: 'newbie', name: '新手', color: '#9aa4b8', loadout: { sword: [['sharp', 1]], bow: [['fletching', 1]], armor: [['guard', 1]] } },
 ];
 
-export function validateLoadout(raw) {
-  const out = { sword: [], bow: [], armor: [] };
-  if (!raw || typeof raw !== 'object') return out;
-  for (const slot of Object.keys(out)) {
-    const seen = new Set(); let tokens = 0, rares = 0;
-    for (const e of Array.isArray(raw[slot]) ? raw[slot] : []) {
-      if (!Array.isArray(e)) continue;
-      const [k, lvRaw] = e, def = ENCHANTS[k], lv = Math.floor(Number(lvRaw));
-      if (!def || def.slot !== slot || seen.has(k) || !(lv >= 1 && lv <= 3)) continue;
-      if (out[slot].length >= MAX_ENCH || tokens + lv > MAX_TOKENS || (def.rare && rares >= MAX_RARE)) continue;
-      seen.add(k); tokens += lv; if (def.rare) rares++;
-      out[slot].push([k, lv]);
-    }
+export const MAX_EXTRA = 2; // 劍、弓各可再多帶 2 把（共 3 把）
+function validateItem(slot, list, pants = 'red') {
+  const dark = slot === 'armor' && pants === 'dark';
+  const out = dark ? [['somber', 1]] : [], seen = new Set(dark ? ['somber'] : []); let tokens = 0, rares = 0;
+  for (const e of Array.isArray(list) ? list : []) {
+    if (!Array.isArray(e)) continue;
+    const [k, lvRaw] = e, def = ENCHANTS[k], lv = dark ? 1 : Math.floor(Number(lvRaw));
+    if (!def || def.slot !== slot || seen.has(k) || !(lv >= 1 && lv <= 3)) continue;
+    // 黑褲只能放黑褲附魔且最多 2 個；深紅褲附魔只能放深紅褲；一般褲子只能放一般附魔
+    if (dark ? def.pool !== 'dark' || out.length >= 2 : def.pool === 'dark' || (def.pool === 'rage' && pants !== 'rage')) continue;
+    if (out.length >= MAX_ENCH || tokens + lv > MAX_TOKENS || (def.rare && rares >= MAX_RARE)) continue;
+    seen.add(k); tokens += lv; if (def.rare) rares++;
+    out.push([k, lv]);
   }
   return out;
 }
+export function validateLoadout(raw) {
+  const out = { sword: [], bow: [], armor: [], extra: { sword: [], bow: [] }, pants: 'red', gear: [] };
+  if (!raw || typeof raw !== 'object') return out;
+  if (PANTS[raw.pants]) out.pants = raw.pants;
+  if (Array.isArray(raw.gear)) out.gear = Object.keys(GEAR).filter(k => raw.gear.includes(k));
+  for (const slot of ['sword', 'bow', 'armor']) out[slot] = validateItem(slot, raw[slot], out.pants);
+  for (const slot of ['sword', 'bow']) {
+    const list = raw.extra?.[slot];
+    if (Array.isArray(list)) out.extra[slot] = list.slice(0, MAX_EXTRA).map(l => validateItem(slot, l));
+  }
+  return out;
+}
+// 拿第 wi 把劍／弓時的附魔視角（0 = 主武器）
+export function weaponView(lo, slot, wi) {
+  const e = wi > 0 && lo.extra?.[slot]?.[wi - 1];
+  return e ? { ...lo, [slot]: e } : lo;
+}
+for (const p of PRESETS) p.loadout = validateLoadout(p.loadout); // 補齊 extra 欄位
 export const lvl = (loadout, slot, key) => (loadout[slot].find(e => e[0] === key) || [0, 0])[1];
 const L = (p, slot, key) => T[key][lvl(p.loadout, slot, key)];
+const has = (p, key) => lvl(p.loadout, 'armor', key) > 0; // 黑褲附魔只有一級
+const weight = p => T.sybil[lvl(p.loadout, 'armor', 'sybil')] || 1; // 分身：算多人
+const gearArmor = lo => (lo.gear || []).reduce((s, k) => s + GEAR[k].armor, 0);
 export const ench = (loadout, slot, key) => T[key][lvl(loadout, slot, key)];
 
 // ───────────────────────── 等級 / 數值 ─────────────────────────
@@ -127,12 +183,15 @@ export const PRESTIGE_GOLD = pr => PRESTIGE_G[Math.min(20, pr)];
 export const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
 export const levelColor = lv => ['#aaaaaa', '#5b9cff', '#3ad1c6', '#47d65a', '#e8e84a', '#ffaa22', '#ff5555', '#d24bff', '#ff6bd6', '#ffffff', '#ffffff', '#55ffff', '#55ffff'][Math.min(12, Math.floor(lv / 10))];
 
+// 照 pit.wiki Item Shop：預設商品＋跳躍藥水、急救蛋（原本是聲望解鎖），全部死亡消失
 export const SHOP = {
-  diamond_sword: { name: '鑽石劍',   price: 150, desc: '劍基礎傷害 7→8，對懸賞玩家 +20%（死亡消失）' },
-  diamond_chest: { name: '鑽石胸甲', price: 500, desc: '護甲 +3 點（+12%，死亡消失）' },
-  diamond_boots: { name: '鑽石靴子', price: 300, desc: '護甲 +2 點（+8%，死亡消失）' },
-  first_aid:     { name: '急救蛋',   price: 200, desc: '右鍵立刻回復 4 心，冷卻 10 秒' },
-  arrows:        { name: '箭 ×16',  price: 20,  desc: '補充 16 支箭（最多 128）' },
+  diamond_sword: { name: '鑽石劍',     price: 150, desc: '劍基礎傷害 7→8，對有懸賞的玩家 +20%' },
+  obsidian:      { name: '黑曜石 ×8',  price: 40,  desc: '右鍵放置（重生點不能放），120 秒後消失' },
+  diamond_chest: { name: '鑽石胸甲',   price: 500, desc: '護甲 +3 點（+12%）' },
+  diamond_boots: { name: '鑽石靴子',   price: 300, desc: '護甲 +2 點（+8%）' },
+  pickaxe:       { name: '金鎬',       price: 500, desc: '敲黑曜石 2 下挖掉它和上面最多 4 個相連的黑曜石' },
+  jump_pot:      { name: '跳躍藥水 IV', price: 150, desc: '按住右鍵喝：跳躍 IV 30 秒（跳約 4 格高）' },
+  first_aid:     { name: '急救蛋',     price: 200, desc: '右鍵立刻回復 2.5 心，冷卻 30 秒' },
 };
 
 export const EVENTS = {
@@ -157,7 +216,7 @@ export function computeDamage(att, tgt, ctx, now = 0) {
     const cn = T.combo_dmg_n[lvl(att.loadout, 'sword', 'combo_dmg')];
     if (cn && att.hits % cn === 0) add += L(att, 'sword', 'combo_dmg');
     add += L(att, 'sword', 'frenzy') * Math.min(att.streak, 15);
-    if (ctx.bill) add += L(att, 'sword', 'billionaire');
+    if (ctx.bill && !lvl(tgt.loadout, 'armor', 'new_deal')) add += L(att, 'sword', 'billionaire');
     dmg *= 1 + add;
     const tn = T.thunder_n[lvl(att.loadout, 'sword', 'thunder')];
     if (tn && att.hits % tn === 0) trueDmg += L(att, 'sword', 'thunder');
@@ -174,6 +233,15 @@ export function computeDamage(att, tgt, ctx, now = 0) {
     dmg *= 1 - L(tgt, 'armor', 'ring_armor');
   }
   if (now < att.strengthUntil) dmg *= 1 + (att.strengthMul || 0.2);
+  // 深紅褲／黑褲的攻擊方效果（心 → HP ×2）
+  if (hasGear(tgt.loadout, 'golden_helmet')) dmg += L(att, 'armor', 'french');
+  if (lvl(tgt.loadout, 'armor', 'mirror')) dmg += L(att, 'armor', 'heigh_ho');
+  if (has(att, 'spite')) dmg *= 1.2;
+  if (has(tgt, 'spite')) dmg *= 1.05;
+  if (has(att, 'mind_assault')) dmg = dmg * 0.4 + Math.min(16, 1.5 * (ctx.leather ?? 1));
+  if (has(att, 'misery')) trueDmg += 1;
+  if (has(tgt, 'misery')) trueDmg += 0.6;
+  if (ctx.shielded) trueDmg = 0; // 為民著想：雷霆連擊的真實傷害無效
   if (tgt.anim === 3) dmg *= 0.5; // 右鍵格擋
   let red = BASE_ARMOR + (tgt.extraArmor || 0) + L(tgt, 'armor', 'guard');
   if (tgt.hp < 6) red += L(tgt, 'armor', 'last_stand');
@@ -181,6 +249,9 @@ export function computeDamage(att, tgt, ctx, now = 0) {
   if (lvl(tgt.loadout, 'armor', 'wrath') && tgt.streak >= T.wrath[lvl(tgt.loadout, 'armor', 'wrath')]) red += 0.2;
   const sol = lvl(tgt.loadout, 'armor', 'solitude');
   if (sol && (ctx.nearby ?? 99) <= (sol >= 3 ? 2 : 1)) red += T.solitude[sol];
+  red += gearArmor(tgt.loadout) + (hasGear(tgt.loadout, 'archangel') ? 0.1 : 0) + L(tgt, 'armor', 'new_deal') + (has(tgt, 'nostalgia') ? 0.1 : 0);
+  if (att.y > tgt.y + 0.5) red += L(tgt, 'armor', 'brakes');
+  if (ctx.shieldRed && (lvl(att.loadout, 'sword', 'executioner') || lvl(att.loadout, 'sword', 'thunder'))) red += ctx.shieldRed;
   red = Math.min(0.8, red) * (1 - pierce);
   dmg = dmg * (1 - red);
   const reflect = trueDmg * L(tgt, 'armor', 'mirror');
@@ -189,6 +260,7 @@ export function computeDamage(att, tgt, ctx, now = 0) {
 export const drawTime = loadout => 1.0 * (1 - T.quick_draw[lvl(loadout, 'bow', 'quick_draw')]);
 export const WALK = 4.317, SPRINT = 5.612;
 export const moveSpeed = (loadout, sprint = true) => (sprint ? SPRINT : WALK) * (1 + T.speed_pants[lvl(loadout, 'armor', 'speed_pants')]);
+export const HELD = ['sword', 'bow', 'apple', 'first_aid', 'arrow', 'obsidian', 'pickaxe', 'jump_pot']; // 手持物編號，99 = 空手
 export const START_ARROWS = 32, EAT_TIME = 1.6, COMBAT_TIME = 6, CMD_COOLDOWN = 10;
 export const blinkCooldown = loadout => T.blink_bow[lvl(loadout, 'bow', 'blink_bow')];
 export const volleyCount = loadout => T.volley[lvl(loadout, 'bow', 'volley')] || 1;
@@ -274,7 +346,7 @@ export function buildMap() {
 }
 
 // ───────────────────────── 物理 ─────────────────────────
-export const PW = 0.3, PH = 1.8, GRAV = 30, JUMP_V = 9;
+export const PW = 0.3, PH = 1.8, GRAV = 30, JUMP_V = 9, JUMP_V2 = 15.9; // JUMP_V2：跳躍 IV（約 4.2 格高，同 pit.wiki）
 export const inSpawn = p => p.y > SPAWN_Y - 2 && Math.hypot(p.x, p.z) < SPAWN_R + 1;
 function blocked(map, x, y, z) {
   for (let cx = Math.floor(x - PW); cx <= Math.floor(x + PW); cx++)
@@ -289,7 +361,7 @@ export function stepPhysics(map, e, wishX, wishZ, jump, dt) {
   const accel = e.onGround ? 14 : 3;
   e.vx += (wishX - e.vx) * Math.min(1, accel * dt);
   e.vz += (wishZ - e.vz) * Math.min(1, accel * dt);
-  if (jump && e.onGround) { e.vy = JUMP_V; e.onGround = false; }
+  if (jump && e.onGround) { e.vy = e.jumpV || JUMP_V; e.onGround = false; }
   e.vy = Math.max(-50, e.vy - GRAV * dt);
   e.hitWall = false;
   for (const ax of ['x', 'z']) {
@@ -347,7 +419,7 @@ export class Arena {
     p.maxHp = p.hp = maxHpOf(p.loadout);
     this.players.set(pid, p);
     this.h.broadcast({ t: 'join', p: this.pub(p) });
-    this.h.send(pid, { t: 'welcome', you: pid, players: [...this.players.values()].map(q => this.pub(q)), coins: [...this.coins.values()], event: this.event && { k: this.event.k, left: this.event.until - this.t } });
+    this.h.send(pid, { t: 'welcome', you: pid, players: [...this.players.values()].map(q => this.pub(q)), coins: [...this.coins.values()], blocks: [...(this.placed?.values() || [])].map(b => [b.x, b.y, b.z]), event: this.event && { k: this.event.k, left: this.event.until - this.t } });
     this.sendSelf(p);
     if (!bot) this.balanceBots();
     return pid;
@@ -371,10 +443,10 @@ export class Arena {
     const a = this.rand() * Math.PI * 2; p.x = Math.cos(a) * 25; p.z = Math.sin(a) * 25; p.y = groundY(this.map, p.x, p.z) + 0.01;
     return pid;
   }
-  pub(p) { return { pid: p.pid, name: p.name, bot: p.bot, lv: levelFromXp(p.xp, p.prestige).lv, pr: p.prestige, streak: p.streak, bounty: p.bounty, kills: p.kills, hp: p.hp, alive: p.alive, tier: { sword: tierOf(p.loadout.sword), bow: tierOf(p.loadout.bow), armor: tierOf(p.loadout.armor) } }; }
+  pub(p) { return { pid: p.pid, name: p.name, bot: p.bot, lv: levelFromXp(p.xp, p.prestige).lv, pr: p.prestige, streak: p.streak, bounty: p.bounty, kills: p.kills, hp: p.hp, alive: p.alive, tier: { sword: tierOf(p.loadout.sword), bow: tierOf(p.loadout.bow), armor: tierOf(p.loadout.armor) }, pants: p.loadout.pants, gear: p.loadout.gear }; }
   sendSelf(p) {
     if (p.bot) return;
-    this.h.send(p.pid, { t: 'self', gold: p.gold, xp: p.xp, prestige: p.prestige, hp: p.hp, maxHp: p.maxHp, absorb: p.absorb, dsword: p.dsword || 0, apples: p.apples, arrows: p.arrows, firstAid: p.firstAid || 0, chest: p.chest || 0, boots: p.boots || 0, streak: p.streak, best: p.best, bounty: p.bounty,
+    this.h.send(p.pid, { t: 'self', gold: p.gold, xp: p.xp, prestige: p.prestige, hp: p.hp, maxHp: p.maxHp, absorb: p.absorb, dsword: p.dsword || 0, apples: p.apples, arrows: p.arrows, firstAid: p.firstAid || 0, obsidian: p.obsidian || 0, pickaxe: p.pickaxe || 0, jumpPot: p.jumpPot || 0, aidCd: Math.max(0, p.firstAidAt + 30 - this.t), jump: Math.max(0, (p.jumpUntil || 0) - this.t), chest: p.chest || 0, boots: p.boots || 0, streak: p.streak, best: p.best, bounty: p.bounty,
       kills: p.kills, deaths: p.deaths, extraArmor: p.extraArmor, strength: Math.max(0, p.strengthUntil - this.t), speed: Math.max(0, p.speedUntil - this.t), loadout: p.loadout,
       blinkCd: Math.max(0, p.blinkAt + blinkCooldown(p.loadout) - this.t) });
   }
@@ -394,7 +466,7 @@ export class Arena {
         // shortcut: 位置由客戶端決定，只擋明顯瞬移；要防外掛時改成伺服器跑物理
         const jump = Math.hypot(x - p.x, z - p.z);
         if (jump > 12 && !m.tp) return;
-        Object.assign(p, { x, y, z, yaw, pitch, w: m.w | 0, anim: m.a | 0 });
+        Object.assign(p, { x, y, z, yaw, pitch, w: m.w | 0, anim: m.a | 0, wi: Math.max(0, Math.min(MAX_EXTRA, m.wi | 0)) });
         return;
       }
       case 'hit': return this.hit(p, m);
@@ -405,6 +477,8 @@ export class Arena {
       }
       case 'swing': this.h.broadcast({ t: 'swing', pid }); return;
       case 'use': return this.use(p, m.item);
+      case 'place': return this.place(p, m);
+      case 'break': return this.breakBlock(p, m);
       case 'buy': return this.buy(p, m.item);
       case 'pick': return this.pick(p, m.c);
       case 'blink': {
@@ -425,7 +499,13 @@ export class Arena {
   command(p, text) {
     const say = (t, bad) => this.h.send(p.pid, { t: 'msg', text: t, bad });
     const cmd = text.split(/\s+/)[0];
-    if (cmd !== '/spawn' && cmd !== '/respawn' && cmd !== '/oof') return say('指令：/spawn（或 /respawn）回重生點、/oof 立刻死亡', true);
+    if (cmd === '/gold') { // 設定自己的金幣；連機時這次連線的金幣就不再存檔、不進排行榜
+      const v = Math.floor(Number(text.split(/\s+/)[1]));
+      if (!(v >= 0 && v <= 1e9)) return say('用法：/gold 數字（0～1000000000）', true);
+      p.gold = v; p.customGold = true; this.sendSelf(p);
+      return say(`金幣設為 ${v.toLocaleString()}g（這次連線的金幣不會存檔）`);
+    }
+    if (cmd !== '/spawn' && cmd !== '/respawn' && cmd !== '/oof') return say('指令：/spawn（或 /respawn）回重生點、/oof 立刻死亡、/gold 數字 設定金幣', true);
     if (!p.alive) return;
     const cd = CMD_COOLDOWN - (this.t - (p.lastCmd ?? -99));
     if (cd > 0) return say(`指令冷卻中，還要 ${Math.ceil(cd)} 秒`, true);
@@ -442,6 +522,35 @@ export class Arena {
     this.teleportSpawn(p);
     say('已傳送回重生點');
   }
+  // 黑曜石：只能放在坑裡、要貼著別的方塊、不能卡到人；120 秒後消失（同 pit.wiki）
+  place(p, m) {
+    const x = m.x | 0, y = m.y | 0, z = m.z | 0, key = x + ',' + z;
+    if (!p.alive || !(p.obsidian > 0) || y < 0 || y > 14 || Math.hypot(x + 0.5, z + 0.5) > ARENA_R - 2) return;
+    if (Math.hypot(x + 0.5 - p.x, y + 0.5 - (p.y + 1.6), z + 0.5 - p.z) > 6) return;
+    const solid = (cx, cy, cz) => (this.map.cells.get(cx + ',' + cz) || []).some(s => s.b <= cy && s.t >= cy + 1);
+    if (solid(x, y, z) || ![[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => solid(x + a, y + b, z + c))) return;
+    for (const q of this.players.values()) if (q.alive && q.x + PW > x && q.x - PW < x + 1 && q.z + PW > z && q.z - PW < z + 1 && q.y < y + 1 && q.y + PH > y) return;
+    if (!this.map.cells.has(key)) this.map.cells.set(key, []);
+    this.map.cells.get(key).push({ b: y, t: y + 1, placed: true });
+    (this.placed ||= new Map()).set(x + ',' + y + ',' + z, { x, y, z, until: this.t + 120 });
+    p.obsidian--; this.sendSelf(p);
+    this.h.broadcast({ t: 'block', x, y, z, on: 1 });
+  }
+  breakBlock(p, m) {
+    const x = m.x | 0, y = m.y | 0, z = m.z | 0;
+    if (!p.alive || !p.pickaxe || !this.placed?.has(x + ',' + y + ',' + z)) return;
+    if (Math.hypot(x + 0.5 - p.x, y + 0.5 - (p.y + 1.6), z + 0.5 - p.z) > 6) return;
+    const b = this.placed.get(x + ',' + y + ',' + z);
+    if ((b.hits = (b.hits || 0) + 1) < 2) return this.h.send(p.pid, { t: 'blockhit', x, y, z });
+    this.removeBlock(x, y, z);
+    for (let k = 1; k <= 4 && this.placed.has(x + ',' + (y + k) + ',' + z); k++) this.removeBlock(x, y + k, z);
+  }
+  removeBlock(x, y, z) {
+    this.placed.delete(x + ',' + y + ',' + z);
+    const segs = this.map.cells.get(x + ',' + z), i = segs ? segs.findIndex(s => s.placed && s.b === y) : -1;
+    if (i >= 0) segs.splice(i, 1);
+    this.h.broadcast({ t: 'block', x, y, z, on: 0 });
+  }
   teleportSpawn(p) {
     for (let i = 0; i < 30; i++) { // 找一個不會卡進牆或燈柱的位置
       const a = this.rand() * Math.PI * 2, r = HOLE_R + 2 + this.rand() * (SPAWN_R - HOLE_R - 5.5);
@@ -457,7 +566,26 @@ export class Arena {
     this.h.broadcast({ t: 'kill', k: null, v: v.pid, gold: 0, xp: 0, bounty: 0, streak: 0 });
     this.respawn(v);
   }
+  somber(p) { return has(p, 'somber') || this.t < (p.poisonUntil || 0); }
+  // 陰鬱的人不能用神秘附魔（只留黑褲附魔）；打陰鬱的人時神秘武器附魔無效（末日靴例外）
   hit(att, m) {
+    const slot = m.w === 'bow' ? 'bow' : 'sword', real = att.loadout, tgt = this.players.get(m.target | 0), treal = tgt?.loadout;
+    const strip = lo => ({ ...lo, sword: [], bow: [], armor: lo.armor.filter(e => ENCHANTS[e[0]].pool === 'dark') });
+    let lo = weaponView(real, slot, Math.max(0, Math.min(MAX_EXTRA, m.wi | 0)));
+    if (tgt) {
+      if (this.somber(att)) lo = strip(lo);
+      else if (this.somber(tgt) && !hasGear(real, 'armageddon')) lo = { ...lo, sword: [], bow: [] };
+      if (this.somber(tgt)) tgt.loadout = strip(treal);
+    }
+    att.loadout = lo;
+    try { return this.hitWith(att, m); } finally { att.loadout = real; if (tgt) tgt.loadout = treal; }
+  }
+  heal(p, amt) { // 所有回血都走這裡：無謂受苦不能回血、劇毒減少回復量
+    if (!p.alive || amt <= 0 || has(p, 'needless')) return;
+    if (this.t < (p.toxicUntil || 0)) amt *= 1 - 0.02 * p.toxic;
+    p.hp = Math.min(p.maxHp, p.hp + amt);
+  }
+  hitWith(att, m) {
     const tgt = this.players.get(m.target | 0);
     if (!tgt || tgt === att || !att.alive || !tgt.alive || inSpawn(tgt) || inSpawn(att)) return;
     const dist = Math.hypot(tgt.x - att.x, tgt.y - att.y, tgt.z - att.z);
@@ -474,27 +602,40 @@ export class Arena {
     let bill = false;
     const bl = lvl(att.loadout, 'sword', 'billionaire');
     if (weapon === 'sword' && bl && att.gold >= T.billionaire_cost[bl]) { att.gold -= T.billionaire_cost[bl]; bill = true; this.h.onGold?.(att); }
-    let nearby = 0; for (const q of this.players.values()) if (q !== tgt && q.alive && Math.hypot(q.x - tgt.x, q.z - tgt.z) < 7) nearby++;
-    const r = computeDamage(att, tgt, { weapon, charge: m.charge, dist, crit, bill, nearby }, this.t);
-    const total = r.dmg + r.trueDmg;
+    let nearby = 0, leather = 0, people = 0;
+    for (const q of this.players.values()) {
+      if (!q.alive) continue;
+      if (q !== tgt && Math.hypot(q.x - tgt.x, q.z - tgt.z) < 7) nearby += weight(q);
+      if (Math.hypot(q.x - att.x, q.z - att.z) < 12) leather += weight(q); // 心靈衝擊：含自己
+      if (Math.hypot(q.x - tgt.x, q.z - tgt.z) < 10) people = Math.max(people, lvl(q.loadout, 'armor', 'think_people'));
+    }
+    const shielded = people > 0 && weapon === 'sword' && !!lvl(att.loadout, 'sword', 'thunder');
+    const r = computeDamage(att, tgt, { weapon, charge: m.charge, dist, crit, bill, nearby, leather, shielded, shieldRed: T.think_people[people] || 0 }, this.t);
+    let total = r.dmg + r.trueDmg;
+    const rg = lvl(tgt.loadout, 'armor', 'regularity') ? 0 : lvl(att.loadout, 'armor', 'regularity');
+    if (weapon !== 'bow' && rg && total < T.regularity[rg]) total += total * T.regularity_pct[rg]; // shortcut: 規律的第二擊直接併入這一擊，沒有 0.1 秒延遲
     this.applyDamage(tgt, att, total);
     if (r.reflect > 0) this.applyDamage(att, tgt, r.reflect, true);
+    const tx = lvl(att.loadout, 'armor', 'toxic');
+    if (tx) { tgt.toxic = this.t < (tgt.toxicUntil || 0) ? Math.min(T.toxic[tx], tgt.toxic + 1) : 1; tgt.toxicUntil = this.t + 30; }
+    if (has(att, 'sanguisuge') && this.t - (att.sangAt || -9) >= 2) { att.sangAt = this.t; this.heal(att, 1); }
+    if (has(att, 'venom') && att.hits % 3 === 0) { tgt.poisonUntil = this.t + 12; att.poisonUntil = this.t + 24; }
     if (weapon === 'sword') {
       let heal = r.heal;
       if (lvl(att.loadout, 'sword', 'combo_heal') && att.hits % 4 === 0) heal += L(att, 'sword', 'combo_heal');
-      if (heal > 0 && att.alive) att.hp = Math.min(att.maxHp, att.hp + heal);
+      this.heal(att, heal);
       const gs = L(att, 'sword', 'gold_strike');
       if (gs && this.t - (att.goldStrikeAt || -9) >= 1) { att.goldStrikeAt = this.t; att.gold += gs; this.h.onGold?.(att); }
     } else if (weapon === 'bow') {
       const sp = L(att, 'bow', 'sprint_bow');
       if (sp) att.speedUntil = Math.max(att.speedUntil, this.t + sp);
       const q = L(att, 'bow', 'quiver'); if (q) att.arrows = Math.min(128, att.arrows + q);
-      const ps = L(att, 'bow', 'parasite'); if (ps && att.alive) att.hp = Math.min(att.maxHp, att.hp + ps);
+      this.heal(att, L(att, 'bow', 'parasite'));
     }
     if (lvl(tgt.loadout, 'armor', 'peroxide')) tgt.regenUntil = this.t + 3;
     // 斷頭台
     const ex = L(att, 'sword', 'executioner');
-    if (weapon === 'sword' && tgt.alive && ex && tgt.hp <= ex) this.applyDamage(tgt, att, 99, true);
+    if (weapon === 'sword' && tgt.alive && ex && !people && tgt.hp <= ex) this.applyDamage(tgt, att, 99, true);
     let kb = weapon === 'bow' ? 4 : (m.sprint ? 8.5 : 5.5);
     if (weapon === 'sword') kb += L(att, 'sword', 'knock') * 0.9;
     if (weapon === 'bow') kb += L(att, 'bow', 'explosive') * 2;
@@ -532,9 +673,14 @@ export class Arena {
     const shutXp = vStreak >= 20 ? Math.min(300, 25 + 15 * Math.floor((vStreak - 20) / 10)) : vStreak >= 5 ? 25 : vStreak >= 3 ? 15 : 0;
     const lvDiff = Math.max(0, Math.floor((levelFromXp(v.xp, v.prestige).lv - levelFromXp(k.xp, k.prestige).lv) / 5));
     let xp = 5 + (k.lifeKills <= 3 ? 4 : 0) + shutXp + lvDiff + L(k, 'armor', 'xp_bump');
-    xp = Math.min(400, Math.round(xp * (1 + L(k, 'armor', 'xp_boost')) * mult));
-    k.gold += gold; k.xp += xp; k.apples = Math.min(2, k.apples + 1); // 擊殺得金蘋果，最多 2 顆
-    const g = L(k, 'sword', 'guts'); if (g) k.hp = Math.min(k.maxHp, k.hp + g);
+    xp = Math.min(400, Math.round(xp * (1 + L(k, 'armor', 'xp_boost') + (hasGear(k.loadout, 'golden_helmet') ? 0.1 : 0)) * mult));
+    if (has(k, 'hedge_fund')) gold += 6 + (v.loadout.armor.length ? 66 : 0);
+    if (has(k, 'grim_reaper')) { gold = Math.round(gold * 0.2); xp = Math.round(xp * 0.2); }
+    if (has(v, 'hedge_fund')) v.gold = Math.max(0, v.gold - 50);
+    if (has(v, 'needless')) v.needlessArmed = true;
+    for (const q of this.players.values()) if (q !== k && q !== v && q.alive && has(q, 'grim_reaper') && Math.hypot(q.x - v.x, q.z - v.z) < 10) v.assist.set(q.pid, this.t); // 死神
+    k.gold += gold; k.xp += xp; k.apples = Math.min(2, k.apples + 1); k.arrows = Math.min(128, k.arrows + 8); // 商店不賣箭（同 Pit），擊殺補 8 支 // 擊殺得金蘋果，最多 2 顆
+    this.heal(k, L(k, 'sword', 'guts'));
     const sk = L(k, 'sword', 'speedy_kill'); if (sk) k.speedUntil = Math.max(k.speedUntil, this.t + sk);
     const gh = L(k, 'armor', 'golden_heart'); if (gh) k.absorb = Math.min(10, k.absorb + gh);
     // 懸賞：6 連殺以上隨機加 50~300g，上限 5000g
@@ -557,9 +703,10 @@ export class Arena {
   }
   respawn(p) {
     // 重生時回到預設裝備：鎖鏈胸甲＋鎖鏈靴＋神秘褲、32 支箭，商店買的東西消失
-    Object.assign(p, { alive: true, maxHp: maxHpOf(p.loadout), chest: 0, boots: 0, dsword: 0, extraArmor: 0, firstAid: 0, arrows: START_ARROWS, apples: 0, absorb: 0,
-      strengthUntil: 0, speedUntil: 0, regenUntil: 0, regen2Until: 0, lastHurt: -99, lifeKills: 0, phoenixUsed: false, hits: 0, eatStart: 0 });
+    Object.assign(p, { alive: true, maxHp: maxHpOf(p.loadout), chest: 0, boots: 0, dsword: 0, extraArmor: 0, firstAid: 0, obsidian: 0, pickaxe: 0, jumpPot: 0, jumpUntil: 0, arrows: START_ARROWS, apples: 0, absorb: 0,
+      strengthUntil: 0, speedUntil: 0, regenUntil: 0, regen2Until: 0, lastHurt: -99, lifeKills: 0, phoenixUsed: false, hits: 0, eatStart: 0, toxicUntil: 0, poisonUntil: 0 });
     p.hp = p.maxHp;
+    if (has(p, 'needless') && p.needlessArmed) p.absorb = 60; // 無謂受苦：30 心吸收
     this.teleportSpawn(p); this.sendSelf(p);
     this.h.broadcast({ t: 'roster', p: this.pub(p) });
   }
@@ -567,7 +714,8 @@ export class Arena {
     if (!p.alive) return;
     // 金蘋果：3 心吸收（最多 5 心）＋回復 II 5 秒
     if (item === 'apple' && p.apples > 0) { p.apples--; p.absorb = Math.min(10, Math.max(p.absorb, 6)); p.regen2Until = this.t + 5; }
-    else if (item === 'first_aid' && p.firstAid > 0 && this.t - p.firstAidAt > 10) { p.firstAid--; p.firstAidAt = this.t; p.hp = Math.min(p.maxHp, p.hp + 8); }
+    else if (item === 'jump_pot' && p.jumpPot > 0) { p.jumpPot--; p.jumpUntil = this.t + 30; }
+    else if (item === 'first_aid' && p.firstAid > 0 && this.t - p.firstAidAt >= 30) { p.firstAid--; p.firstAidAt = this.t; this.heal(p, 5); }
     else return;
     this.h.broadcast({ t: 'used', pid: p.pid, item }); this.sendSelf(p);
   }
@@ -576,10 +724,12 @@ export class Arena {
     if (p.gold < s.price) return this.h.send(p.pid, { t: 'msg', text: '金幣不足', bad: true });
     const own = () => this.h.send(p.pid, { t: 'msg', text: '已經有了', bad: true });
     if (item === 'diamond_sword') { if (p.dsword) return own(); p.dsword = 1; }
-    else if (item === 'diamond_chest') { if (p.chest) return own(); p.chest = 1; p.extraArmor += 0.12; }
+    else if (item === 'diamond_chest') { if (p.chest || hasGear(p.loadout, 'archangel')) return own(); p.chest = 1; p.extraArmor += 0.12; }
     else if (item === 'diamond_boots') { if (p.boots) return own(); p.boots = 1; p.extraArmor += 0.08; }
-    else if (item === 'first_aid') { if ((p.firstAid || 0) >= 2) return own(); p.firstAid = (p.firstAid || 0) + 1; }
-    else if (item === 'arrows') { if (p.arrows >= 128) return own(); p.arrows = Math.min(128, p.arrows + 16); }
+    else if (item === 'first_aid') { if ((p.firstAid || 0) >= 5) return own(); p.firstAid = (p.firstAid || 0) + 1; }
+    else if (item === 'obsidian') { if (p.obsidian >= 64) return own(); p.obsidian = Math.min(64, (p.obsidian || 0) + 8); }
+    else if (item === 'pickaxe') { if (p.pickaxe) return own(); p.pickaxe = 1; }
+    else if (item === 'jump_pot') { if ((p.jumpPot || 0) >= 5) return own(); p.jumpPot = (p.jumpPot || 0) + 1; }
     p.gold -= s.price;
     this.h.send(p.pid, { t: 'msg', text: `購買了 ${s.name}（-${s.price}g）` });
     this.sendSelf(p); this.h.onGold?.(p);
@@ -606,17 +756,19 @@ export class Arena {
       this.event = { k, until: this.t + EVENTS[k].dur }; this.h.broadcast({ t: 'event', k, left: EVENTS[k].dur });
       if (k === 'all_bounty') for (const p of this.players.values()) { p.bounty += 200; this.h.broadcast({ t: 'roster', p: this.pub(p) }); this.sendSelf(p); }
     }
+    if (this.placed) for (const b of [...this.placed.values()]) if (this.t > b.until) this.removeBlock(b.x, b.y, b.z);
     // 金錠
     const rush = this.event?.k === 'gold_rush';
     if ((this.coinTimer -= dt) <= 0) { this.coinTimer = rush ? 0.4 : 3.5; if (this.coins.size < (rush ? 40 : 10)) this.spawnCoin(); }
     for (const p of this.players.values()) {
       // 回血：金蘋果回復 II、回春附魔、脫戰自然回復、重生點快速回復
       let regen = 0;
-      if (this.t < p.regen2Until) regen += 0.8;
-      if (this.t < p.regenUntil) regen += L(p, 'armor', 'peroxide');
+      const potion = !has(p, 'sanguisuge'); // 吸血鬼：回復效果無效
+      if (potion && this.t < p.regen2Until) regen += 0.8;
+      if (potion && this.t < p.regenUntil) regen += L(p, 'armor', 'peroxide');
       if (this.t - p.lastHurt > 6) regen += 0.5;
       if (inSpawn(p)) regen += 4;
-      if (regen && p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + regen * dt); if (!p.bot && Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) this.sendSelf(p); }
+      if (regen && p.hp < p.maxHp && !has(p, 'needless')) { this.heal(p, regen * dt); if (!p.bot && Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) this.sendSelf(p); }
       if (p.ai) p.ai.update(this, dt);
     }
   }

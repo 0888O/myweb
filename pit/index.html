@@ -65,7 +65,8 @@ a { color: var(--gold); }
 .modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,7,16,.7); z-index: 50; padding: 20px; }
 .modal > .card { width: min(1100px, 100%); max-height: 92vh; overflow: auto; }
 .modal h2 { margin: 0 0 4px; }
-.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+.hk.on { outline: 2px solid var(--gold); }
+.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 16px 0; }
 .col { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .col h3 { margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
 .tier { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.1); }
@@ -166,7 +167,7 @@ a { color: var(--gold); }
       <div class="f"><span style="font-size:13px;color:var(--mute)">模式</span>
         <div class="seg" id="mode"><button data-m="ai" class="on">🤖 打 AI</button><button data-m="online">🌐 連機</button></div></div>
       <label class="f" id="botsbox">AI 數量 <span id="botsn">8</span><input id="bots" type="range" min="2" max="16" value="8"></label>
-      <label class="f" id="goldbox">起始金幣 <input id="aigold" type="number" min="0" max="1000000000" placeholder="用存檔金幣" style="width:130px"></label>
+      <label class="f" id="goldbox">起始金幣 <input id="aigold" type="number" min="0" max="1000000000" placeholder="用存檔金幣" title="連機時用自訂金幣，這次連線的金幣不會存檔" style="width:130px"></label>
       <div class="note" id="onlineinfo"></div>
     </div>
     <h3 style="margin:22px 0 0">選擇套裝</h3>
@@ -179,7 +180,7 @@ a { color: var(--gold); }
     </div>
     <div class="keys">
       <kbd>WASD</kbd> 移動 · <kbd>Ctrl</kbd>/雙擊<kbd>W</kbd> 疾跑 · <kbd>空白</kbd> 跳（下落時砍＝暴擊） · <kbd>左鍵</kbd> 攻擊 · <kbd>右鍵</kbd> 拉弓／吃／格擋 · <kbd>Shift</kbd> 蹲下<br>
-      <kbd>1-9</kbd>/<kbd>滾輪</kbd> 物品欄 · <kbd>E</kbd> 背包 · <kbd>B</kbd> 商店 · <kbd>L</kbd> 換套裝（重生點） · <kbd>F5</kbd> 第三人稱 · <kbd>F1</kbd> 隱藏介面 · <kbd>T</kbd> 聊天<br>指令：<kbd>/spawn</kbd> 回重生點（戰鬥中不能用） · <kbd>/oof</kbd> 立刻死亡 · AI 模式 <kbd>/gold 數字</kbd> 設定金幣 · <kbd>Tab</kbd> 玩家
+      <kbd>1-9</kbd>/<kbd>滾輪</kbd> 物品欄 · <kbd>E</kbd> 背包 · <kbd>B</kbd> 商店 · <kbd>L</kbd> 換套裝（重生點） · <kbd>F5</kbd> 第三人稱 · <kbd>F1</kbd> 隱藏介面 · <kbd>T</kbd> 聊天<br>指令：<kbd>/spawn</kbd> 回重生點（戰鬥中不能用） · <kbd>/oof</kbd> 立刻死亡 · <kbd>/gold 數字</kbd> 設定金幣（連機時這次連線不存檔） · <kbd>Tab</kbd> 玩家
     </div>
   </section>
   <aside class="side">
@@ -195,7 +196,7 @@ a { color: var(--gold); }
 
 <!-- 套裝編輯器 -->
 <div class="modal" id="editor" hidden><div class="card">
-  <div class="row" style="justify-content:space-between"><div><h2>✏️ 套裝編輯器</h2><div class="note">每件最多 3 個附魔、等級總和 ≤ 8、最多 1 個<span style="color:#ff7ad9">稀有</span>附魔。等級總和 1–2 = 階級 I，3–5 = II，6+ = III。</div></div>
+  <div class="row" style="justify-content:space-between"><div><h2>✏️ 套裝編輯器</h2><div class="note">劍、弓各可帶 3 把。每件最多 3 個附魔、等級總和 ≤ 8、最多 1 個<span style="color:#ff7ad9">稀有</span>附魔。等級總和 1–2 = 階級 I，3–5 = II，6+ = III。</div></div>
     <label class="f">套裝名稱<input id="setname" type="text" maxlength="20"></label></div>
   <div class="cols" id="cols"></div>
   <div class="row" style="justify-content:flex-end">
@@ -214,6 +215,9 @@ a { color: var(--gold); }
   <div class="range"><span>音量</span><input type="range" id="sVol" min="0" max="1" step="0.05"><b id="vVol"></b></div>
   <label class="row" style="margin:10px 0"><input type="checkbox" id="sShadow"> 陰影（關掉比較順）</label>
   <label class="row" style="margin:10px 0"><input type="checkbox" id="sBob"> 走路晃動</label>
+  <div style="margin:12px 0 4px;font-weight:700">物品欄快捷鍵 <span class="note">（點一格再按鍵盤或滑鼠中鍵／側鍵，Esc 取消）</span></div>
+  <div id="hotkeys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+  <div class="row" style="margin-top:6px"><button class="btn small" id="hkreset">還原 1-9</button><span class="err" id="hkerr"></span></div>
   <label class="row" style="margin:10px 0"><input type="checkbox" id="sFull"> 全螢幕遊玩（擋住 Ctrl+W 等瀏覽器快捷鍵）</label>
   <div class="row" style="justify-content:flex-end"><button class="btn go" id="sClose" style="font-size:16px;padding:10px 24px">完成</button></div>
 </div></div>
@@ -249,6 +253,6 @@ a { color: var(--gold); }
 <div class="modal" id="shop" hidden><div class="card"><div class="row" style="justify-content:space-between"><h2>🛒 商店</h2><button class="btn small" id="shopclose">✕</button></div>
   <div class="note">目前金幣：<b id="shopgold" style="color:var(--gold)"></b>（買的東西死亡後消失）</div><div id="shoplist"></div></div></div>
 
-<script type="module" src="./ui.js?v=4"></script>
+<script type="module" src="./ui.js?v=5"></script>
 </body>
 </html>

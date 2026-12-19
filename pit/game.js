@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import * as C from './pit-core.js?v=4';
-import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js?v=4';
-import { KINDS, DEFAULT_INV, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js?v=4';
+import * as C from './pit-core.js?v=5';
+import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js?v=5';
+import { KINDS, baseOf, wiOf, reconcileInv, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js?v=5';
 
 const $ = id => document.getElementById(id);
 export const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://pit-api.08home.com';
-export const settings = Object.assign({ sens: 1, fov: 70, volume: 0.6, shadows: true, viewBob: true, fullscreen: true }, JSON.parse(localStorage.getItem('pit_settings') || '{}'));
+export const settings = Object.assign({ sens: 1, fov: 70, volume: 0.6, shadows: true, viewBob: true, fullscreen: true, hotkeys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'] }, JSON.parse(localStorage.getItem('pit_settings') || '{}'));
+if (!Array.isArray(settings.hotkeys) || settings.hotkeys.length !== 9) settings.hotkeys = Array.from({ length: 9 }, (_, i) => 'Digit' + (i + 1));
 export const saveSettings = () => { localStorage.setItem('pit_settings', JSON.stringify(settings)); applySettings(); };
 
 // ───────────────────────── 音效（合成，不用音檔） ─────────────────────────
@@ -165,6 +166,19 @@ function arrowItemModel() {
   g.add(box(0.1, 0.1, 0.02, lam(0xf0f0f0), 0, -0.24, 0));
   return g;
 }
+function obsidianModel() { const g = new THREE.Group(); g.add(box(0.22, 0.22, 0.22, blockMaterial('obsidian'))); return g; }
+function pickaxeModel() {
+  const g = new THREE.Group(), gold = lam(0xffd84a, { emissive: 0x553300 });
+  g.add(box(0.04, 0.6, 0.04, lam(0x6b4a2e)));
+  g.add(box(0.42, 0.06, 0.06, gold, 0, 0.27, 0)); g.add(box(0.06, 0.1, 0.06, gold, -0.2, 0.22, 0)); g.add(box(0.06, 0.1, 0.06, gold, 0.2, 0.22, 0));
+  return g;
+}
+function potionModel(color) {
+  const g = new THREE.Group();
+  g.add(box(0.16, 0.16, 0.16, lam(color, { transparent: true, opacity: 0.85, emissive: color, emissiveIntensity: 0.3 })));
+  g.add(box(0.07, 0.08, 0.07, lam(0xdfe8f0), 0, 0.12, 0)); g.add(box(0.06, 0.04, 0.06, lam(0xa07040), 0, 0.17, 0));
+  return g;
+}
 function handModel() { const g = new THREE.Group(); g.add(box(0.2, 0.6, 0.2, lam(0xe8b98f))); return g; }
 const SHIRTS = [0x3b6fd6, 0xd64545, 0x3fae5a, 0x9a54d6, 0xe08a2e, 0x2fb5b5, 0xe2e2e2, 0x333844, 0xd65aa0];
 const SKINS = [0xf2c9a0, 0xd9a67a, 0xa8754e, 0xffe0c2, 0x7a4f32];
@@ -175,21 +189,22 @@ class Avatar {
   constructor(info) {
     this.info = info; this.buf = []; this.hurtT = 0; this.swingT = 0; this.hp = C.MAX_HP; this.alive = true;
     const h = hashStr(info.name), skin = SKINS[h % 5], hair = HAIRS[(h >> 3) % 7];
-    const pants = TIER_COLOR[info.tier?.armor || 1];
+    const pants = new THREE.Color(C.PANTS[info.pants]?.color || C.PANTS.red.color).getHex();
     const g = this.g = new THREE.Group(), mats = [];
     const M = c => { const m = lam(c); mats.push(m); return m; };
     const face = new THREE.MeshLambertMaterial({ map: faceTexture(skin, hair, [0x3355aa, 0x2a7a3a, 0x553311][h % 3]) }); mats.push(face);
     const hairM = M(hair), skinM = M(skin), chainM = M(0x9aa0a8), pantsM = M(pants), bootM = M(0x8a9098), sleeveM = M(SHIRTS[(h >> 6) % 9]);
-    this.chainM = chainM; this.bootM = bootM;
+    this.chainM = chainM; this.bootM = bootM; this.gear = info.gear || [];
     const head = this.head = new THREE.Group(); head.position.y = 1.38;
     head.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [skinM, skinM, hairM, skinM, skinM, face]));
     head.children[0].position.y = 0.23; head.children[0].castShadow = true;
+    if (this.gear.includes('golden_helmet')) { const hm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.52), M(0xffd84a)); hm.position.y = 0.38; head.add(hm); }
     g.add(head);
     g.add(box(0.5, 0.7, 0.28, chainM, 0, 1.04, 0)); // 鎖鏈胸甲
     const limb = (x, y, mat, lower) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(box(0.22, 0.68, 0.22, mat, 0, -0.34, 0)); if (lower) p.add(box(0.235, 0.16, 0.235, lower, 0, -0.6, 0)); g.add(p); return p; };
     this.armR = limb(-0.36, 1.36, sleeveM, skinM); this.armL = limb(0.36, 1.36, sleeveM, skinM);
     this.legR = limb(-0.12, 0.7, pantsM, bootM); this.legL = limb(0.12, 0.7, pantsM, bootM);
-    this.items = [swordModel(info.tier?.sword || 1), bowModel(info.tier?.bow || 1), appleModel(), appleModel(true), arrowItemModel()];
+    this.items = [swordModel(info.tier?.sword || 1), bowModel(info.tier?.bow || 1), appleModel(), appleModel(true), arrowItemModel(), obsidianModel(), pickaxeModel(), potionModel(0x7dff5a)];
     this.items.forEach((it, i) => { it.scale.setScalar(0.8); it.position.set(0, -0.62, -0.12); it.rotation.x = -Math.PI / 2 + (i === 0 ? 0.3 : 0); it.visible = false; this.armR.add(it); });
     this.items[1].rotation.set(0, 0, 0); this.items[1].position.set(0, -0.62, -0.1);
     this.mats = mats;
@@ -236,7 +251,10 @@ class Avatar {
     for (const m of this.mats) m.emissive?.setRGB(hurt * 0.8, 0, 0);
     if (this.tagKey !== this.key()) this.drawTag();
   }
-  setArmor(chest, boots) { this.chainM.color.set(chest ? 0x6fe8e0 : 0x9aa0a8); this.bootM.color.set(boots ? 0x6fe8e0 : 0x8a9098); }
+  setArmor(chest, boots) { // 特殊護甲蓋過商店買的
+    this.chainM.color.set(chest || this.gear.includes('archangel') ? 0x6fe8e0 : 0x9aa0a8);
+    this.bootM.color.set(this.gear.includes('armageddon') ? 0xc62828 : boots ? 0x6fe8e0 : 0x8a9098);
+  }
   dispose() { scene.remove(this.g); this.g.traverse(o => o.geometry?.dispose()); }
 }
 
@@ -317,25 +335,30 @@ class OnlineNet {
 // ───────────────────────── 遊戲狀態 ─────────────────────────
 let G = null;
 const keys = new Set();
-function loadInv() {
-  try { const v = JSON.parse(localStorage.getItem('pit_inv')); if (Array.isArray(v) && v.length === 36 && KINDS.every(k => v.filter(x => x === k).length === 1)) return v; } catch {}
-  return DEFAULT_INV.slice();
+function loadInv(loadout) {
+  let v = null; try { v = JSON.parse(localStorage.getItem('pit_inv')); } catch {}
+  return reconcileInv(v, loadout);
 }
 const saveInv = () => localStorage.setItem('pit_inv', JSON.stringify(G.inv));
-function countOf(kind) {
-  if (!kind) return 0;
-  if (kind === 'sword' || kind === 'bow') return 1;
-  return { apple: G.self.apples, first_aid: G.self.firstAid, arrow: G.self.arrows }[kind] || 0;
+function countOf(id) {
+  if (!id) return 0;
+  const k = baseOf(id);
+  if (k === 'sword' || k === 'bow') return 1;
+  return { apple: G.self.apples, first_aid: G.self.firstAid, arrow: G.self.arrows, obsidian: G.self.obsidian, pickaxe: G.self.pickaxe, jump_pot: G.self.jumpPot }[k] || 0;
 }
-const held = () => { const k = G.inv[G.slot]; return countOf(k) > 0 ? k : null; };
-const heldIdx = () => { const k = held(); return k ? KINDS.indexOf(k) : 5; };
+const heldId = () => { const k = G.inv[G.slot]; return countOf(k) > 0 ? k : null; }; // 'sword:1' 之類
+const held = () => { const k = heldId(); return k ? baseOf(k) : null; }; // 種類：'sword'、'bow'…
+const heldWi = () => { const k = heldId(); return k ? wiOf(k) : 0; };
+const heldIdx = () => { const k = held(); return k ? KINDS.indexOf(k) : 99; };
+const curLo = () => C.weaponView(G.loadout, held(), heldWi()); // 手上這把武器的附魔
+const CONSUME = ['apple', 'jump_pot']; // 按住右鍵 1.6 秒吃／喝
 
 export async function startGame(opts) {
   Sfx.init();
   if (G) stopGame();
   const net = opts.mode === 'online' ? new OnlineNet(opts) : new LocalNet(opts);
   G = { net, opts, loadout: C.validateLoadout(opts.loadout), me: null, avatars: new Map(), infos: new Map(), self: { gold: 0, xp: 0, apples: 0, arrows: 32, firstAid: 0, maxHp: 20 },
-    pos: { x: 0, y: C.SPAWN_Y, z: 6, vx: 0, vy: 0, vz: 0, onGround: false }, yaw: 0, pitch: -0.1, slot: 0, inv: loadInv(), cursor: null, invOpen: false,
+    pos: { x: 0, y: C.SPAWN_Y, z: 6, vx: 0, vy: 0, vz: 0, onGround: false }, yaw: 0, pitch: -0.1, slot: 0, inv: loadInv(C.validateLoadout(opts.loadout)), cursor: null, invOpen: false, jumpEnd: 0, placed: new Map(),
     drawStart: 0, drawing: false, eatStart: 0, blocking: false, rmb: false, sprinting: false, lastWTap: 0, view: 0, hideHud: false,
     swingT: -9, lastSend: 0, tp: true, serverT: 0, snapAt: 0, speedEnd: 0, strengthEnd: 0, blinkReadyAt: 0,
     event: null, eventEnd: 0, lastLevel: null, picked: new Set(), hurtT: -9, bob: 0, selfAv: null, fovNow: settings.fov, skipMouse: 0, hotKey: '' };
@@ -353,6 +376,7 @@ export function stopGame() {
   G.selfAv?.dispose();
   for (const a of arrows) scene.remove(a.m); arrows.length = 0;
   for (const c of coins.values()) scene.remove(c); coins.clear();
+  for (const key of [...G.placed.keys()]) { const [x, y, z] = key.split(',').map(Number); setBlock(x, y, z, false); }
   const exit = G.opts.onExit; G = null;
   for (const id of ['hud', 'pause', 'shop', 'inv']) $(id).hidden = true;
   document.exitPointerLock?.();
@@ -361,16 +385,13 @@ export function stopGame() {
 }
 
 // ───────────────────────── HUD ─────────────────────────
-function variantOf(kind) {
-  if (kind === 'sword') return TIER_HEX[C.tierOf(G.loadout.sword)];
-  if (kind === 'bow') return TIER_HEX[C.tierOf(G.loadout.bow)];
-  return '';
-}
-const enchanted = kind => (kind === 'sword' && G.loadout.sword.length) || (kind === 'bow' && G.loadout.bow.length);
+const enchOf = id => { const k = baseOf(id); return k === 'sword' || k === 'bow' ? C.weaponView(G.loadout, k, wiOf(id))[k] : null; };
+const variantOf = id => { const e = enchOf(id); return e ? TIER_HEX[C.tierOf(e)] : ''; };
+const enchanted = id => !!enchOf(id)?.length;
 function slotHTML(kind, i, extra = '') {
   const n = countOf(kind);
   if (!kind || n <= 0) return `<div class="mcslot${extra}" data-i="${i}"></div>`;
-  return `<div class="mcslot${extra}${enchanted(kind) ? ' glint' : ''}" data-i="${i}"><img src="${iconURL(kind, variantOf(kind))}">${n > 1 ? `<b>${n}</b>` : ''}</div>`;
+  return `<div class="mcslot${extra}${enchanted(kind) ? ' glint' : ''}" data-i="${i}"><img src="${iconURL(baseOf(kind), variantOf(kind))}">${n > 1 ? `<b>${n}</b>` : ''}</div>`;
 }
 function renderHotbar() {
   const key = G.inv.slice(0, 9).map(k => k + ':' + countOf(k)).join() + '|' + G.slot + '|' + JSON.stringify(G.loadout);
@@ -381,7 +402,7 @@ function setSlot(i) {
   if (!G) return;
   G.slot = ((i % 9) + 9) % 9; G.drawing = false; G.eatStart = 0;
   renderHotbar();
-  const k = held(), n = $('itemname');
+  const k = heldId(), n = $('itemname');
   if (k) { const info = itemInfo(k, G.loadout, G.self); n.textContent = info.name; n.style.color = info.color; } else n.textContent = '';
   n.classList.remove('fade'); void n.offsetWidth; n.classList.add('fade');
 }
@@ -422,10 +443,11 @@ function updateHud(now) {
   // 效果
   const eff = [];
   if (G.sprinting) eff.push('<span style="color:#9fe">» 疾跑</span>');
+  if (G.jumpEnd > now) eff.push(`<span style="color:#7dff5a">⇑ 跳躍 IV ${((G.jumpEnd - now) / 1000).toFixed(0)}s</span>`);
   if (G.speedEnd > now) eff.push(`<span style="color:#7fd7ff">⚡ 速度 ${((G.speedEnd - now) / 1000).toFixed(0)}s</span>`);
   if (G.strengthEnd > now) eff.push(`<span style="color:#ff7a7a">⚔ 力量 ${((G.strengthEnd - now) / 1000).toFixed(0)}s</span>`);
   if (s.dsword) eff.push('<span style="color:#6fe8e0">◆ 鑽石劍</span>');
-  if (C.blinkCooldown(G.loadout)) eff.push(G.blinkReadyAt > now ? `<span style="color:#b98cff">瞬影 ${((G.blinkReadyAt - now) / 1000).toFixed(0)}s</span>` : '<span style="color:#d6b8ff">瞬影 就緒（Shift＋射箭）</span>');
+  if (C.blinkCooldown(curLo())) eff.push(G.blinkReadyAt > now ? `<span style="color:#b98cff">瞬影 ${((G.blinkReadyAt - now) / 1000).toFixed(0)}s</span>` : '<span style="color:#d6b8ff">瞬影 就緒（Shift＋射箭）</span>');
   if (G.eatStart) eff.push(`<span style="color:#ffc63a">吃 ${Math.min(100, (now - G.eatStart) / 16).toFixed(0)}%</span>`);
   const effH = eff.join(''); if ($('effects').innerHTML !== effH) $('effects').innerHTML = effH;
   // 計分板
@@ -483,7 +505,7 @@ function renderInv() {
     <div>❤ 最大生命 ${(G.self.maxHp || 20) / 2} 心</div><div>🛡 護甲 ${armorPoints()} 點（-${armorPoints() * 4}%）</div>
     <div>⚔ 劍 ${G.self.dsword ? 8 : 7} 傷害</div><div>➶ 箭 ${G.self.arrows ?? 0} 支</div><div style="color:#c90">⛃ ${(G.self.gold || 0).toLocaleString()}g</div>`;
   const cur = $('cursoritem');
-  if (G.cursor) { cur.hidden = false; cur.innerHTML = `<img src="${iconURL(G.cursor, variantOf(G.cursor))}">`; } else cur.hidden = true;
+  if (G.cursor) { cur.hidden = false; cur.innerHTML = `<img src="${iconURL(baseOf(G.cursor), variantOf(G.cursor))}">`; } else cur.hidden = true;
 }
 function invClick(i, shift) {
   if (shift && !G.cursor) { // Shift 點擊：物品欄 ↔ 背包
@@ -514,27 +536,29 @@ $('invclose').onclick = () => closeInv();
 // ───────────────────────── 第一人稱手持物 ─────────────────────────
 const vmRoot = new THREE.Group(); vmCam.add(vmRoot); vmScene.add(vmCam);
 let vm = {};
-function rebuildViewmodels() {
-  for (const m of Object.values(vm)) vmRoot.remove(m);
-  vm = { sword: swordModel(C.tierOf(G.loadout.sword) || 1), bow: bowModel(C.tierOf(G.loadout.bow) || 1), apple: appleModel(), first_aid: appleModel(true), arrow: arrowItemModel(), hand: handModel() };
-  vm.sword.scale.setScalar(0.46); vm.arrow.scale.setScalar(0.7); vm.apple.scale.setScalar(0.55); vm.first_aid.scale.setScalar(0.55);
-  for (const m of Object.values(vm)) { m.visible = false; vmRoot.add(m); }
+function rebuildViewmodels() { for (const m of Object.values(vm)) vmRoot.remove(m); vm = {}; }
+function vmFor(id) { // 依物品建立（並快取）第一人稱模型
+  if (vm[id]) return vm[id];
+  const k = baseOf(id), t = enchOf(id) ? C.tierOf(enchOf(id)) || 1 : 1;
+  const m = { sword: () => swordModel(t), bow: () => bowModel(t), apple: appleModel, first_aid: () => appleModel(true), arrow: arrowItemModel, obsidian: obsidianModel, pickaxe: pickaxeModel, jump_pot: () => potionModel(0x7dff5a), hand: handModel }[k]();
+  m.scale.setScalar({ sword: 0.46, arrow: 0.7, apple: 0.55, first_aid: 0.55, obsidian: 0.9, pickaxe: 0.7, jump_pot: 0.7 }[k] || 1);
+  vmRoot.add(m); return (vm[id] = m);
 }
 function updateViewmodel(now, dt, moving) {
-  const k = held() || 'hand';
-  for (const [name, m] of Object.entries(vm)) m.visible = name === k;
+  const id = heldId() || 'hand', k = baseOf(id);
+  vmFor(id); for (const [name, mm] of Object.entries(vm)) mm.visible = name === id;
   if (moving && G.pos.onGround && settings.viewBob) G.bob += dt * (G.sprinting ? 11 : 8); else G.bob *= 0.9;
   const bx = Math.sin(G.bob) * 0.025, by = Math.abs(Math.cos(G.bob)) * 0.025;
   const sw = Math.max(0, 1 - (now - G.swingT) / 220), sp = Math.sin(sw * Math.PI);
-  const m = vm[k];
-  if (k === 'sword') {
+  const m = vm[id];
+  if (k === 'sword' || k === 'pickaxe') {
     if (G.blocking) { m.position.set(0.22 + bx, -0.32 - by, -0.62); m.rotation.set(-0.1, 0.9, 0.9); }
     else { m.position.set(0.5 + bx - sp * 0.25, -0.52 - by + sp * 0.12, -0.78 - sp * 0.2); m.rotation.set(-0.5 - sp * 1.3, -0.35 + sp * 0.6, -0.25 - sp * 0.4); }
   } else if (k === 'bow') {
-    const pull = G.drawing ? Math.min(1, (now - G.drawStart) / 1000 / C.drawTime(G.loadout)) : 0;
+    const pull = G.drawing ? Math.min(1, (now - G.drawStart) / 1000 / C.drawTime(curLo())) : 0;
     m.position.set(0.32 + bx - pull * 0.28, -0.32 - by + pull * 0.12, -0.75 + pull * 0.1);
     m.rotation.set(0, -0.15 + pull * 0.15, -0.25 + pull * 0.25);
-    m.userData.pull(C.lvl(G.loadout, 'bow', 'overcharge') && G.drawing ? 1 : pull);
+    m.userData.pull(C.lvl(curLo(), 'bow', 'overcharge') && G.drawing ? 1 : pull);
   } else if (k === 'hand') { m.position.set(0.42 + bx - sp * 0.15, -0.55 - by + sp * 0.1, -0.6 - sp * 0.2); m.rotation.set(-1.0 - sp * 0.6, 0.2, 0.15); }
   else {
     const eat = G.eatStart ? Math.min(1, (now - G.eatStart) / 400) : 0, jig = G.eatStart ? Math.abs(Math.sin(now / 70)) * 0.03 : 0;
@@ -544,10 +568,11 @@ function updateViewmodel(now, dt, moving) {
 
 // ───────────────────────── 輸入 ─────────────────────────
 const locked = () => document.pointerLockElement === canvas || window.__pitTest;
+const hotkeyIndex = code => settings.hotkeys.indexOf(code);
 const LOCK_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyT', 'KeyN', 'KeyR', 'KeyQ', 'KeyF', 'KeyB', 'KeyL', 'KeyP', 'KeyH', 'KeyJ', 'KeyD', 'Tab', 'Space', 'F5', ...'123456789'.split('').map(n => 'Digit' + n)];
 function enterFullscreen() {
   if (!settings.fullscreen || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
-  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => navigator.keyboard?.lock?.(LOCK_KEYS)).catch(() => {});
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => navigator.keyboard?.lock?.([...new Set([...LOCK_KEYS, ...settings.hotkeys.filter(k => !k.startsWith('Mouse'))])])).catch(() => {});
 }
 function lockPointer() {
   enterFullscreen();
@@ -566,7 +591,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.code === 'Space' || e.code === 'Tab' || (/^F\d+$/.test(e.code) && e.code !== 'F11' && e.code !== 'F12')) e.preventDefault();
   if (G.invOpen) {
     if (e.code === 'KeyE' || e.code === 'Escape') closeInv();
-    else if (/^Digit[1-9]$/.test(e.code) && G.hover != null) { const j = +e.code.slice(5) - 1, i = G.hover; [G.inv[i], G.inv[j]] = [G.inv[j], G.inv[i]]; renderInv(); }
+    else if (hotkeyIndex(e.code) >= 0 && G.hover != null) { const j = hotkeyIndex(e.code), i = G.hover; [G.inv[i], G.inv[j]] = [G.inv[j], G.inv[i]]; renderInv(); }
     return;
   }
   if (!$('shop').hidden) { if (e.code === 'KeyB' || e.code === 'Escape') toggleShop(); return; }
@@ -580,7 +605,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyW' && !e.repeat) { if (performance.now() - G.lastWTap < 260) G.sprinting = true; G.lastWTap = performance.now(); }
   if (e.code === 'ControlLeft' || e.code === 'ControlRight') { e.preventDefault(); G.sprinting = true; }
   keys.add(e.code);
-  if (/^Digit[1-9]$/.test(e.code)) setSlot(+e.code.slice(5) - 1);
+  if (hotkeyIndex(e.code) >= 0) setSlot(hotkeyIndex(e.code));
   if (e.code === 'KeyT' || e.code === 'Enter' || e.code === 'Slash') { e.preventDefault(); openChat(e.code === 'Slash' ? '/' : ''); }
 });
 addEventListener('keyup', e => {
@@ -608,12 +633,23 @@ canvas.addEventListener('mousedown', e => {
   if (e.button === 2) {
     G.rmb = true;
     const k = held();
-    if (k === 'bow') { if (G.self.arrows > 0) { G.drawing = true; G.drawStart = performance.now(); } else feed('<span style="color:#ff6b6b">沒有箭了！按 B 到商店買</span>', 'sys'); }
-    else if (k === 'first_aid') G.net.send({ t: 'use', item: 'first_aid' });
+    if (k === 'bow') { if (G.self.arrows > 0) { G.drawing = true; G.drawStart = performance.now(); } else feed('<span style="color:#ff6b6b">沒有箭了！擊殺可以補箭</span>', 'sys'); }
+    else if (k === 'first_aid') { if (G.self.aidCd > 0 && G.aidReadyAt > performance.now()) feed(`<span style="color:#ff6b6b">急救蛋冷卻中（${Math.ceil((G.aidReadyAt - performance.now()) / 1000)} 秒）</span>`, 'sys'); else G.net.send({ t: 'use', item: 'first_aid' }); }
+    else if (k === 'obsidian') placeBlock();
   }
 });
 addEventListener('mouseup', e => { if (!G || e.button !== 2) return; G.rmb = false; if (G.drawing) fireBow(); G.eatStart = 0; });
 addEventListener('contextmenu', e => { if (G) e.preventDefault(); });
+// 滑鼠中鍵／側鍵：可設成物品欄快捷鍵；同時擋掉側鍵的「上一頁／下一頁」
+addEventListener('mousedown', e => {
+  if (!G || e.button === 0 || e.button === 2) return;
+  e.preventDefault();
+  const i = hotkeyIndex('Mouse' + (e.button + 1));
+  if (i < 0) return;
+  if (G.invOpen && G.hover != null) { const h = G.hover; [G.inv[h], G.inv[i]] = [G.inv[i], G.inv[h]]; renderInv(); }
+  else if (locked()) setSlot(i);
+});
+for (const ev of ['mouseup', 'auxclick']) addEventListener(ev, e => { if (G && (e.button === 3 || e.button === 4 || e.button === 1)) e.preventDefault(); });
 document.addEventListener('pointerlockchange', () => {
   if (!G) return;
   if (!locked() && !G.chatOpen && $('shop').hidden && !G.editorOpen && !G.invOpen) $('pause').hidden = false;
@@ -632,11 +668,41 @@ function rayBox(o, d, c, hx, hy, hz) {
   }
   return tmin;
 }
+const solidAt = (x, y, z) => (WORLD.map.cells.get(x + ',' + z) || []).some(s => s.b <= y && s.t >= y + 1);
+function rayBlock(maxD = 5) {
+  const o = eye(), d = forward(); let prev = null;
+  for (let t = 0; t <= maxD; t += 0.05) {
+    const c = [Math.floor(o.x + d.x * t), Math.floor(o.y + d.y * t), Math.floor(o.z + d.z * t)];
+    if (prev && c[0] === prev[0] && c[1] === prev[1] && c[2] === prev[2]) continue;
+    if (solidAt(...c)) return { hit: c, prev, t };
+    prev = c;
+  }
+  return null;
+}
+function placeBlock() {
+  const r = rayBlock(); if (!r || !r.prev) return;
+  G.net.send({ t: 'place', x: r.prev[0], y: r.prev[1], z: r.prev[2] });
+  G.swingT = performance.now();
+}
+function setBlock(x, y, z, on) {
+  const key = x + ',' + y + ',' + z, ck = x + ',' + z;
+  if (on && !G.placed.has(key)) {
+    const segs = WORLD.map.cells.get(ck) || []; WORLD.map.cells.set(ck, segs);
+    if (!segs.some(s => s.placed && s.b === y)) segs.push({ b: y, t: y + 1, placed: true }); // AI 模式和伺服器共用同一張地圖，避免重複
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), blockMaterial('obsidian')); m.position.set(x + 0.5, y + 0.5, z + 0.5); m.castShadow = m.receiveShadow = true;
+    scene.add(m); G.placed.set(key, m);
+  } else if (!on && G.placed.has(key)) {
+    const segs = WORLD.map.cells.get(ck), i = segs ? segs.findIndex(s => s.placed && s.b === y) : -1; if (i >= 0) segs.splice(i, 1);
+    const m = G.placed.get(key); scene.remove(m); m.geometry.dispose(); G.placed.delete(key);
+    burst(x + 0.5, y + 0.5, z + 0.5, 0x2a1a40, 16, 3, 0.6);
+  }
+}
 function attack() {
   const now = performance.now();
   if (now - G.swingT < 90) return;
   G.swingT = now; G.net.send({ t: 'swing' });
   const o = eye(), d = forward();
+  if (held() === 'pickaxe') { const r = rayBlock(); if (r && G.placed.has(r.hit.join(','))) { G.net.send({ t: 'break', x: r.hit[0], y: r.hit[1], z: r.hit[2] }); Sfx.hit(); return; } }
   let best = null, bt = 3.4; // Minecraft 攻擊距離約 3 格
   for (const [pid, a] of G.avatars) {
     if (!a.alive || !a.pos) continue;
@@ -645,20 +711,21 @@ function attack() {
   }
   if (best != null && C.lineClear(WORLD.map, o, o.clone().addScaledVector(d, bt))) {
     const crit = !G.pos.onGround && G.pos.vy < 0 && !G.sprinting;
-    G.net.send({ t: 'hit', target: best, w: held() === 'sword' ? 'sword' : 'fist', crit, sprint: G.sprinting });
+    G.net.send({ t: 'hit', target: best, w: held() === 'sword' ? 'sword' : 'fist', wi: heldWi(), crit, sprint: G.sprinting });
     if (G.sprinting) G.sprinting = !!(keys.has('ControlLeft') || keys.has('ControlRight')); // 疾跑攻擊後中斷疾跑（W-tap）
   }
 }
 function fireBow() {
   const now = performance.now();
   G.drawing = false; if (held() !== 'bow' || G.self.arrows <= 0) return;
-  const charge = C.lvl(G.loadout, 'bow', 'overcharge') ? 1 : Math.min(1, (now - G.drawStart) / 1000 / C.drawTime(G.loadout));
+  const lo = curLo(), wi = heldWi();
+  const charge = C.lvl(lo, 'bow', 'overcharge') ? 1 : Math.min(1, (now - G.drawStart) / 1000 / C.drawTime(lo));
   if (charge < 0.1) return;
-  const n = C.volleyCount(G.loadout), o = eye(), d = forward(), speed = 14 + 38 * charge;
-  const blink = keys.has('ShiftLeft') && C.blinkCooldown(G.loadout) && !(G.blinkReadyAt > now);
+  const n = C.volleyCount(lo), o = eye(), d = forward(), speed = 14 + 38 * charge;
+  const blink = keys.has('ShiftLeft') && C.blinkCooldown(lo) && !(G.blinkReadyAt > now);
   for (let i = 0; i < n; i++) {
     const dd = d.clone(); if (i) { dd.x += (Math.random() - 0.5) * 0.12; dd.y += (Math.random() - 0.5) * 0.06; dd.z += (Math.random() - 0.5) * 0.12; dd.normalize(); }
-    spawnArrow([o.x, o.y - 0.1, o.z], [dd.x * speed, dd.y * speed, dd.z * speed], { mine: true, charge, blink: blink && i === 0 });
+    spawnArrow([o.x, o.y - 0.1, o.z], [dd.x * speed, dd.y * speed, dd.z * speed], { mine: true, charge, wi, blink: blink && i === 0 });
   }
   G.net.send({ t: 'arrow', p: [o.x, o.y - 0.1, o.z], v: [d.x * speed, d.y * speed, d.z * speed], n });
   Sfx.bow();
@@ -678,18 +745,18 @@ $('shoplist').addEventListener('click', e => { const b = e.target.closest('.shop
 $('shopclose').onclick = () => toggleShop();
 $('resume').onclick = () => lockPointer();
 $('quit').onclick = () => stopGame();
-export function setLoadout(loadout) { if (!G) return; G.loadout = C.validateLoadout(loadout); G.net.send({ t: 'loadout', loadout: G.loadout }); rebuildViewmodels(); G.hotKey = ''; setSlot(G.slot); }
+export function setLoadout(loadout) { if (!G) return; G.loadout = C.validateLoadout(loadout); G.inv = reconcileInv(G.inv, G.loadout); saveInv(); G.net.send({ t: 'loadout', loadout: G.loadout }); rebuildViewmodels(); G.hotKey = ''; setSlot(G.slot); }
 export function setEditorOpen(v) { if (G) { G.editorOpen = v; if (!v) lockPointer(); } }
 
 // ───────────────────────── 訊息處理 ─────────────────────────
 function onMsg(m, now) {
   switch (m.t) {
-    case 'welcome': G.me = m.you; for (const p of m.players) G.infos.set(p.pid, p); for (const c of m.coins) addCoin(c); if (m.event) { G.event = m.event.k; G.eventEnd = now + m.event.left * 1000; } break;
+    case 'welcome': G.me = m.you; for (const p of m.players) G.infos.set(p.pid, p); for (const c of m.coins) addCoin(c); for (const [x, y, z] of m.blocks || []) setBlock(x, y, z, true); if (G.net.mode === 'online' && G.opts.gold != null) G.net.send({ t: 'chat', text: '/gold ' + G.opts.gold }); if (m.event) { G.event = m.event.k; G.eventEnd = now + m.event.left * 1000; } break;
     case 'join': G.infos.set(m.p.pid, m.p); if (G.me && m.p.pid !== G.me && !m.p.bot) feed(`${nameOf(m.p.pid)} <span class="sys">加入了</span>`, 'sys'); break;
     case 'roster': G.infos.set(m.p.pid, m.p); break;
     case 'leave': { if (!G.infos.get(m.pid)?.bot) feed(`${nameOf(m.pid)} <span class="sys">離開了</span>`, 'sys'); G.infos.delete(m.pid); const a = G.avatars.get(m.pid); if (a) { a.dispose(); G.avatars.delete(m.pid); } break; }
     case 'self': {
-      G.self = m; G.myHp = m.hp; G.speedEnd = now + m.speed * 1000; G.strengthEnd = now + m.strength * 1000; G.blinkReadyAt = now + m.blinkCd * 1000;
+      G.self = m; G.myHp = m.hp; G.jumpEnd = now + (m.jump || 0) * 1000; G.aidReadyAt = now + (m.aidCd || 0) * 1000; G.speedEnd = now + m.speed * 1000; G.strengthEnd = now + m.strength * 1000; G.blinkReadyAt = now + m.blinkCd * 1000;
       if (!$('shop').hidden) renderShop();
       if (G.invOpen) renderInv();
       G.selfAv?.setArmor(m.chest, m.boots);
@@ -748,11 +815,13 @@ function onMsg(m, now) {
     case 'arrow': if (m.pid !== G.me) for (let i = 0; i < (m.n || 1); i++) { const v = m.v.slice(); if (i) { v[0] += (Math.random() - 0.5) * 5; v[2] += (Math.random() - 0.5) * 5; } spawnArrow(m.p, v, { mine: false }); } break;
     case 'used': {
       const pos = m.pid === G.me ? G.pos : G.avatars.get(m.pid)?.pos;
-      if (pos) burst(pos.x, pos.y + 1.6, pos.z, m.item === 'apple' ? 0xffc828 : m.item === 'phoenix' ? 0xff7a1a : 0xff5a6a, m.item === 'phoenix' ? 40 : 14, 3, 0.8, 2);
-      if (m.pid === G.me) { m.item === 'apple' ? Sfx.burp() : Sfx.pop(); if (m.item === 'phoenix') big('鳳凰重生！', '回滿血了', '#ff9d2e'); }
+      if (pos) burst(pos.x, pos.y + 1.6, pos.z, m.item === 'apple' ? 0xffc828 : m.item === 'jump_pot' ? 0x7dff5a : m.item === 'phoenix' ? 0xff7a1a : 0xff5a6a, m.item === 'phoenix' ? 40 : 14, 3, 0.8, 2);
+      if (m.pid === G.me) { m.item === 'apple' || m.item === 'jump_pot' ? Sfx.burp() : Sfx.pop(); if (m.item === 'phoenix') big('鳳凰重生！', '回滿血了', '#ff9d2e'); }
       break;
     }
     case 'coin': addCoin(m.c); break;
+    case 'block': setBlock(m.x, m.y, m.z, !!m.on); if (m.on) Sfx.tone(160, 0.08, 'square', 0.1); break;
+    case 'blockhit': burst(m.x + 0.5, m.y + 0.5, m.z + 0.5, 0x3b2a5c, 6, 2, 0.4); break;
     case 'coingone': { const c = coins.get(m.c); if (c) { burst(c.position.x, c.position.y, c.position.z, 0xffcf3a, 10, 3, 0.5); scene.remove(c); coins.delete(m.c); } if (m.pid === G.me) { Sfx.coin(); feed(`<span class="g">+${m.g}g</span> 撿到金錠`, 'mine'); } break; }
     case 'event': {
       if (m.k) { G.event = m.k; G.eventEnd = now + m.left * 1000; big(`⚡ ${C.EVENTS[m.k].name}`, C.EVENTS[m.k].desc, '#ff9d2e'); feed(`<b class="ev">事件開始</b> ${C.EVENTS[m.k].name}：${C.EVENTS[m.k].desc}`, 'sys'); Sfx.event(); }
@@ -789,10 +858,10 @@ function tick(now, dt) {
   const p = G.pos, k = held();
   // 右鍵持續動作：格擋 / 吃東西
   G.blocking = G.rmb && k === 'sword';
-  if (G.rmb && k === 'apple' && G.self.apples > 0) {
+  if (G.rmb && CONSUME.includes(k) && countOf(k) > 0) {
     if (!G.eatStart) G.eatStart = now;
-    if (Math.floor((now - G.eatStart) / 240) !== Math.floor((now - G.eatStart - dt * 1000) / 240)) { Sfx.eat(); burst(p.x - Math.sin(G.yaw) * 0.5, p.y + 1.4, p.z - Math.cos(G.yaw) * 0.5, 0xffc828, 3, 2, 0.4); }
-    if (now - G.eatStart >= C.EAT_TIME * 1000) { G.net.send({ t: 'use', item: 'apple' }); G.eatStart = 0; }
+    if (Math.floor((now - G.eatStart) / 240) !== Math.floor((now - G.eatStart - dt * 1000) / 240)) { Sfx.eat(); burst(p.x - Math.sin(G.yaw) * 0.5, p.y + 1.4, p.z - Math.cos(G.yaw) * 0.5, k === 'apple' ? 0xffc828 : 0x7dff5a, 3, 2, 0.4); }
+    if (now - G.eatStart >= C.EAT_TIME * 1000) { G.net.send({ t: 'use', item: k }); G.eatStart = 0; }
   } else G.eatStart = 0;
   if (G.drawing && k !== 'bow') G.drawing = false;
   // 移動
@@ -804,6 +873,7 @@ function tick(now, dt) {
   const len = Math.hypot(mx, mz) || 1;
   const sp = C.moveSpeed(G.loadout, G.sprinting) * (G.speedEnd > now ? 1.2 : 1) * (sneak ? 0.3 : 1) * (using ? 0.2 : 1);
   const sin = Math.sin(G.yaw), cos = Math.cos(G.yaw);
+  p.jumpV = G.jumpEnd > now ? C.JUMP_V2 : 0;
   C.stepPhysics(WORLD.map, p, (mx * cos + mz * sin) / len * sp, (-mx * sin + mz * cos) / len * sp, keys.has('Space') && locked(), dt);
   const r = Math.hypot(p.x, p.z); if (r > C.ARENA_R - 0.6) { p.x *= (C.ARENA_R - 0.6) / r; p.z *= (C.ARENA_R - 0.6) / r; }
   // 相機（F5 第三人稱）
@@ -814,7 +884,7 @@ function tick(now, dt) {
     let dist = 4; while (dist > 0.5 && !C.lineClear(WORLD.map, o, o.clone().addScaledVector(dir, dist))) dist -= 0.25;
     camera.position.copy(o).addScaledVector(dir, dist); camera.lookAt(o);
   }
-  const pull = G.drawing ? Math.min(1, (now - G.drawStart) / 1000 / C.drawTime(G.loadout)) : 0;
+  const pull = G.drawing ? Math.min(1, (now - G.drawStart) / 1000 / C.drawTime(curLo())) : 0;
   const targetFov = settings.fov * (G.sprinting ? 1.12 : 1) * (G.speedEnd > now ? 1.06 : 1) * (1 - pull * 0.15);
   G.fovNow += (targetFov - G.fovNow) * Math.min(1, dt * 10);
   if (Math.abs(camera.fov - G.fovNow) > 0.01) { camera.fov = G.fovNow; camera.updateProjectionMatrix(); }
@@ -832,7 +902,7 @@ function tick(now, dt) {
   // 傳送狀態
   if (now - G.lastSend > 50) {
     G.lastSend = now;
-    G.net.send({ t: 'state', s: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +G.yaw.toFixed(3), +G.pitch.toFixed(3)], w: heldIdx(), a: animState(sneak), tp: G.tp || undefined });
+    G.net.send({ t: 'state', s: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +G.yaw.toFixed(3), +G.pitch.toFixed(3)], w: heldIdx(), wi: heldWi(), a: animState(sneak), tp: G.tp || undefined });
     G.tp = false;
   }
   for (const [id, c] of coins) if (!G.picked.has(id) && Math.hypot(c.position.x - p.x, c.position.y - p.y, c.position.z - p.z) < 1.8) { G.picked.add(id); G.net.send({ t: 'pick', c: id }); setTimeout(() => G?.picked.delete(id), 1000); }
@@ -853,7 +923,7 @@ function tick(now, dt) {
         for (const [pid, av] of G.avatars) {
           if (!av.alive || !av.pos) continue;
           if (Math.abs(np.x - av.pos.x) < 0.5 && Math.abs(np.z - av.pos.z) < 0.5 && np.y > av.pos.y - 0.1 && np.y < av.pos.y + 1.95) {
-            G.net.send({ t: 'hit', target: pid, w: 'bow', charge: a.charge });
+            G.net.send({ t: 'hit', target: pid, w: 'bow', wi: a.wi, charge: a.charge });
             if (a.blink) G.net.send({ t: 'blink', p: [av.pos.x, av.pos.y, av.pos.z] });
             a.life = 0; break;
           }

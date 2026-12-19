@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08 PIT · 3D 坑道對戰</title>
+<meta name="description" content="08home 的 3D 網頁 PvP 遊戲：配好附魔裝備，從空島跳進坑裡開打。支援 AI 練習與多人連機。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+<style>
+:root { --bg: #0d1020; --panel: rgba(16, 20, 38, .86); --line: rgba(255,255,255,.1); --gold: #ffc63a; --acc: #7dffb0; --red: #ff4a5a; --txt: #e9ecf5; --mute: #9aa4b8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); font-family: "Noto Sans TC", system-ui, sans-serif; }
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+.px { font-family: "Press Start 2P", monospace; }
+
+/* ── 大廳 ── */
+#lobby { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; padding: 28px; background: radial-gradient(ellipse at 30% 40%, rgba(10,12,30,.35), rgba(8,10,22,.82)); overflow: auto; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; backdrop-filter: blur(10px); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+#lobby h1 { margin: 0; font-size: clamp(42px, 6vw, 72px); line-height: 1; letter-spacing: 2px; color: var(--gold); text-shadow: 0 4px 0 #8a5a00, 0 10px 30px rgba(255,170,0,.35); }
+#lobby .tag { color: var(--mute); margin: 10px 0 22px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+label.f { display: grid; gap: 6px; font-size: 13px; color: var(--mute); }
+input[type=text], select { background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--txt); border-radius: 10px; padding: 10px 12px; font: inherit; outline: none; }
+input[type=text]:focus, select:focus { border-color: var(--gold); }
+select option { background: #1a1f36; }
+.seg { display: inline-flex; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.seg button { border: 0; background: none; color: var(--mute); padding: 10px 18px; border-radius: 9px; font-weight: 700; }
+.seg button.on { background: var(--gold); color: #241800; }
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 14px 0; }
+.set { text-align: left; background: rgba(255,255,255,.04); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; color: var(--txt); position: relative; }
+.set.on { border-color: var(--c, var(--gold)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--gold)) 25%, transparent); }
+.set h4 { margin: 0 0 6px; color: var(--c, var(--gold)); }
+.set ul { margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--mute); display: grid; gap: 3px; }
+.set ul b { color: var(--txt); font-weight: 700; }
+.set .rare { color: #ff7ad9; }
+.set.add { display: grid; place-items: center; min-height: 120px; color: var(--mute); border-style: dashed; font-size: 15px; }
+.btn { border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 900; background: rgba(255,255,255,.08); color: var(--txt); }
+.btn:hover { background: rgba(255,255,255,.14); }
+.btn.go { background: linear-gradient(180deg, #ffd35a, #ff9f1a); color: #2a1700; font-size: 20px; padding: 16px 36px; box-shadow: 0 6px 0 #9a5a00; }
+.btn.go:active { transform: translateY(3px); box-shadow: 0 3px 0 #9a5a00; }
+.btn.purple { background: #6d4aff; color: #fff; }
+.btn.small { padding: 8px 12px; font-size: 13px; }
+.keys { color: var(--mute); font-size: 13px; line-height: 1.9; margin-top: 18px; }
+kbd { background: rgba(255,255,255,.1); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 1px 6px; font-size: 12px; color: var(--txt); }
+.side { display: grid; gap: 16px; align-content: start; }
+.profile .lv { font-size: 28px; font-weight: 900; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.stats div { background: rgba(255,255,255,.04); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--mute); }
+.stats b { display: block; font-size: 18px; color: var(--txt); }
+.lb .tabs { margin-bottom: 10px; }
+.lb ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; max-height: 330px; overflow: auto; }
+.lb li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.03); }
+.lb li:nth-child(1) { background: rgba(255,198,58,.16); } .lb li:nth-child(2) { background: rgba(200,210,230,.12); } .lb li:nth-child(3) { background: rgba(205,127,50,.14); }
+.online-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); margin-right: 6px; }
+.note { font-size: 13px; color: var(--mute); }
+.err { color: var(--red); font-size: 13px; }
+a { color: var(--gold); }
+
+/* ── 編輯器 / 對話框 ── */
+.modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,7,16,.7); z-index: 50; padding: 20px; }
+.modal > .card { width: min(1100px, 100%); max-height: 92vh; overflow: auto; }
+.modal h2 { margin: 0 0 4px; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+.col { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.col h3 { margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
+.tier { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.1); }
+.tier.t1 { background: #2a5a7a; } .tier.t2 { background: #7a5a10; } .tier.t3 { background: #7a1a2a; }
+.ench { display: grid; grid-template-columns: 1fr 70px 30px; gap: 6px; margin-top: 10px; }
+.ench select { padding: 8px; }
+.ench .x { background: rgba(255,74,90,.2); color: #ff8a96; border: 0; border-radius: 8px; }
+.ench .d { grid-column: 1 / -1; font-size: 12px; color: var(--mute); margin-top: -2px; }
+.tok { font-size: 12px; color: var(--mute); }
+@media (max-width: 1100px) { #scoreboard { font-size: 12px; min-width: 170px; padding: 8px 12px; line-height: 1.55; } #feed { font-size: 12px; } }
+@media (max-width: 900px) { #lobby { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
+
+/* ── HUD ── */
+#hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+#crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); }
+#crosshair::before, #crosshair::after { content: ""; position: absolute; background: rgba(255,255,255,.9); mix-blend-mode: difference; }
+#crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; } #crosshair::after { top: 10px; left: 0; height: 2px; width: 22px; }
+#crosshair.charged::before, #crosshair.charged::after { background: var(--gold); mix-blend-mode: normal; }
+#crosshair.hitmark { animation: hm .25s; } @keyframes hm { 0% { transform: translate(-50%,-50%) rotate(45deg) scale(1.4); } 100% { transform: translate(-50%,-50%); } }
+#bottom { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
+#itemname { font-weight: 900; text-shadow: 0 2px 4px #000; opacity: 0; color: #ffe08a; }
+#itemname.fade { animation: fd 2.2s forwards; } @keyframes fd { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+#effects { display: flex; gap: 14px; font-size: 13px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+#hearts { display: flex; gap: 2px; width: 364px; flex-wrap: wrap; }
+#hearts i { width: 17px; height: 15px; background: #3a1418; clip-path: path("M8.5 15 L1 7.5 A4 4 0 0 1 8.5 2.2 A4 4 0 0 1 16 7.5 Z"); }
+#hearts i.full { background: linear-gradient(#ff5a6a, #c81e34); } #hearts i.half { background: linear-gradient(90deg, #e8283e 50%, #3a1418 50%); }
+#hearts i.gold { background: linear-gradient(#ffe066, #e0a000); }
+#hearts i.low { animation: shake .3s infinite; } @keyframes shake { 50% { transform: translateY(-2px); } }
+#xp { position: relative; width: 364px; height: 7px; background: rgba(0,0,0,.6); border: 1px solid #000; }
+#xpfill { height: 100%; background: linear-gradient(#b6ff5a, #5ac81e); width: 0; }
+#xplv { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); font-family: "Press Start 2P"; font-size: 12px; text-shadow: 2px 2px 0 #000; }
+#hotbar { display: flex; gap: 4px; padding: 4px; background: rgba(0,0,0,.45); border: 2px solid rgba(0,0,0,.6); border-radius: 6px; margin-top: 6px; }
+#hotbar .slot { position: relative; width: 50px; height: 50px; border: 2px solid rgba(255,255,255,.15); border-radius: 4px; display: grid; place-items: center; background: rgba(255,255,255,.05); }
+#hotbar .slot.on { border-color: #fff; background: rgba(255,255,255,.18); transform: scale(1.08); }
+#hotbar img { width: 34px; height: 34px; image-rendering: pixelated; }
+#hotbar .n { position: absolute; left: 3px; top: 1px; font-size: 10px; color: var(--mute); }
+#hotbar .cnt { position: absolute; right: 3px; bottom: 1px; font-size: 13px; font-weight: 900; text-shadow: 1px 1px 0 #000; }
+#scoreboard { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,.5); padding: 12px 16px; border-radius: 8px; font-size: 14px; line-height: 1.7; min-width: 210px; text-shadow: 1px 1px 0 #000; }
+#scoreboard h3 { margin: 0; text-align: center; color: var(--gold); font-family: "Press Start 2P"; font-size: 14px; letter-spacing: 1px; }
+#scoreboard .date { text-align: center; color: #8890a0; font-size: 11px; margin-bottom: 4px; }
+#scoreboard hr { border: 0; height: 6px; margin: 0; }
+#scoreboard .ev { color: #ff9d2e; font-weight: 900; } #scoreboard .site { color: var(--gold); text-align: center; margin-top: 6px; font-size: 12px; }
+#feed { position: absolute; left: 12px; bottom: 120px; width: min(520px, 45vw); display: grid; gap: 3px; font-size: 14px; }
+#feed .line { background: rgba(0,0,0,.45); padding: 3px 10px; border-radius: 4px; text-shadow: 1px 1px 0 #000; transition: opacity 1s; }
+#feed .line.old { opacity: 0; } #hud.chatting #feed .line.old { opacity: 1; }
+#feed .k { color: #7dffb0; } #feed .d { color: #ff6b6b; } #feed .g { color: var(--gold); } #feed .x { color: #7fd7ff; } #feed .a { color: #b98cff; } #feed .ev { color: #ff9d2e; } #feed .sys { color: #c8cdd8; }
+#feed .line.mine { border-left: 3px solid var(--gold); }
+#chatbox { position: absolute; left: 12px; bottom: 86px; width: min(520px, 45vw); pointer-events: auto; display: none; }
+#chatbox.open { display: block; }
+#chatinput { width: 100%; background: rgba(0,0,0,.65); border: 1px solid rgba(255,255,255,.2); border-radius: 6px; }
+#topbar { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; pointer-events: auto; }
+#topbar span { background: rgba(0,0,0,.5); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+#bigmsg { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); text-align: center; font-weight: 900; font-size: 46px; text-shadow: 0 4px 0 rgba(0,0,0,.5); opacity: 0; white-space: nowrap; }
+#bigmsg small { display: block; font-size: 18px; color: #fff; }
+#bigmsg.show { animation: bm 2.6s forwards; } @keyframes bm { 0% { opacity: 0; transform: translateX(-50%) scale(1.6); } 10% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+#vignette { position: absolute; inset: 0; box-shadow: inset 0 0 160px rgba(255,0,30,.7); opacity: 0; }
+#vignette.hit { animation: vg .45s; } @keyframes vg { 0% { opacity: 1; } 100% { opacity: 0; } }
+#dmgnums .dmg { position: absolute; left: 0; top: 0; font-weight: 900; color: #ff8a8a; text-shadow: 1px 1px 0 #000; font-size: 15px; }
+#dmgnums .dmg.mine { color: #fff; font-size: 18px; } #dmgnums .dmg.crit { color: var(--gold); font-size: 22px; }
+#death { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(120,0,10,.35); pointer-events: none; }
+#death h1 { margin: 0; font-size: 64px; color: #ff4a5a; text-shadow: 0 4px 0 #000; text-align: center; }
+#death p { text-align: center; font-size: 20px; }
+#tablist { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); background: rgba(0,0,0,.7); padding: 12px 16px; border-radius: 8px; min-width: 460px; font-size: 14px; }
+#tablist h3 { margin: 0 0 8px; text-align: center; color: var(--gold); }
+#tablist .row { display: flex; justify-content: space-between; gap: 20px; padding: 2px 6px; } #tablist .row.me { background: rgba(255,198,58,.15); } #tablist em { color: var(--mute); font-size: 11px; }
+#pause .card, #shop .card { width: min(460px, 100%); }
+.shopitem { display: grid; grid-template-columns: 1fr auto; text-align: left; width: 100%; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; color: var(--txt); margin-top: 8px; }
+.shopitem small { grid-column: 1; color: var(--mute); }
+.shopitem span { grid-row: 1 / 3; grid-column: 2; align-self: center; background: #22c55e; color: #032; font-weight: 900; padding: 6px 12px; border-radius: 8px; }
+.shopitem:disabled { opacity: .45; cursor: not-allowed; } .shopitem:disabled span { background: #555; color: #ccc; }
+.range { display: grid; grid-template-columns: 110px 1fr 50px; gap: 10px; align-items: center; margin: 10px 0; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- 大廳 -->
+<main id="lobby">
+  <section class="card">
+    <h1 class="px">08 PIT</h1>
+    <p class="tag">配好附魔裝備，從空島跳進坑裡開打。連殺賺金幣、拿懸賞、升級轉生。</p>
+    <div class="row">
+      <label class="f">玩家名稱<input id="name" type="text" maxlength="16" placeholder="輸入暱稱"></label>
+      <div class="f"><span style="font-size:13px;color:var(--mute)">模式</span>
+        <div class="seg" id="mode"><button data-m="ai" class="on">🤖 打 AI</button><button data-m="online">🌐 連機</button></div></div>
+      <label class="f" id="botsbox">AI 數量 <span id="botsn">8</span><input id="bots" type="range" min="2" max="16" value="8"></label>
+      <div class="note" id="onlineinfo"></div>
+    </div>
+    <h3 style="margin:22px 0 0">選擇套裝</h3>
+    <div class="sets" id="sets"></div>
+    <div class="row">
+      <button class="btn go" id="start">跳下去開打 ↓</button>
+      <button class="btn purple" id="editbtn">✏️ 編輯 / 複製這套</button>
+      <button class="btn" id="settingsbtn">⚙️ 設定</button>
+      <span class="err" id="lobbyerr"></span>
+    </div>
+    <div class="keys">
+      <kbd>WASD</kbd> 移動 · <kbd>空白</kbd> 跳（下落時砍＝暴擊） · <kbd>左鍵</kbd> 揮劍 · 按住 <kbd>滑鼠</kbd> 拉弓 · <kbd>Shift</kbd> 蹲下（瞬影弓）<br>
+      <kbd>1-4</kbd>/<kbd>滾輪</kbd> 切換 · <kbd>F</kbd> 吃金蘋果 · <kbd>B</kbd> 商店 · <kbd>L</kbd> 換套裝（重生點） · <kbd>T</kbd> 聊天 · <kbd>Tab</kbd> 玩家列表 · <kbd>Esc</kbd> 暫停
+    </div>
+  </section>
+  <aside class="side">
+    <section class="card profile" id="profile"></section>
+    <section class="card lb">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">🏆 排行榜</h3>
+        <div class="seg tabs" id="lbtabs"><button data-k="kills" class="on">連機擊殺</button><button data-k="level">等級</button></div></div>
+      <ol id="lblist"><li>載入中…</li></ol>
+    </section>
+    <a href="/#goals" class="note">← 回 08home</a>
+  </aside>
+</main>
+
+<!-- 套裝編輯器 -->
+<div class="modal" id="editor" hidden><div class="card">
+  <div class="row" style="justify-content:space-between"><div><h2>✏️ 套裝編輯器</h2><div class="note">每件最多 3 個附魔、等級總和 ≤ 8、最多 1 個<span style="color:#ff7ad9">稀有</span>附魔。等級總和 1–2 = 階級 I，3–5 = II，6+ = III。</div></div>
+    <label class="f">套裝名稱<input id="setname" type="text" maxlength="20"></label></div>
+  <div class="cols" id="cols"></div>
+  <div class="row" style="justify-content:flex-end">
+    <span class="err" id="editerr"></span>
+    <button class="btn" id="edDelete">🗑 刪除</button>
+    <button class="btn" id="edCancel">取消</button>
+    <button class="btn go" id="edSave" style="font-size:16px;padding:12px 26px">儲存並使用</button>
+  </div>
+</div></div>
+
+<!-- 設定 -->
+<div class="modal" id="settings" hidden><div class="card" style="width:min(480px,100%)">
+  <h2>⚙️ 設定</h2>
+  <div class="range"><span>滑鼠靈敏度</span><input type="range" id="sSens" min="0.2" max="3" step="0.05"><b id="vSens"></b></div>
+  <div class="range"><span>視野 FOV</span><input type="range" id="sFov" min="60" max="110" step="1"><b id="vFov"></b></div>
+  <div class="range"><span>音量</span><input type="range" id="sVol" min="0" max="1" step="0.05"><b id="vVol"></b></div>
+  <label class="row" style="margin:10px 0"><input type="checkbox" id="sShadow"> 陰影（關掉比較順）</label>
+  <label class="row" style="margin:10px 0"><input type="checkbox" id="sBob"> 走路晃動</label>
+  <div class="row" style="justify-content:flex-end"><button class="btn go" id="sClose" style="font-size:16px;padding:10px 24px">完成</button></div>
+</div></div>
+
+<!-- 遊戲 HUD -->
+<div id="hud" hidden>
+  <div id="vignette"></div>
+  <div id="dmgnums"></div>
+  <div id="crosshair"></div>
+  <div id="topbar"><span>Esc 暫停</span><span>B 商店</span><span>L 套裝</span><span>Tab 玩家</span></div>
+  <div id="bigmsg"></div>
+  <div id="scoreboard"></div>
+  <div id="feed"></div>
+  <div id="chatbox"><input id="chatinput" type="text" maxlength="120" placeholder="按 Enter 送出，Esc 取消"></div>
+  <div id="tablist" hidden></div>
+  <div id="bottom">
+    <div id="itemname"></div>
+    <div id="effects"></div>
+    <div id="hearts"></div>
+    <div id="xp"><div id="xpfill"></div><span id="xplv">1</span></div>
+    <div id="hotbar"></div>
+  </div>
+</div>
+<div id="death" hidden><div><h1>你陣亡了！</h1><p id="deathby"></p><p><span id="deathcount">3.0</span> 秒後回到空島</p></div></div>
+<div class="modal" id="pause" hidden><div class="card"><h2>暫停</h2><p class="note">遊戲還在進行中，別人還是打得到你！</p>
+  <div class="row"><button class="btn go" id="resume" style="font-size:16px">繼續遊戲</button><button class="btn" id="pauseSettings">⚙️ 設定</button><button class="btn" id="quit">回大廳</button></div></div></div>
+<div class="modal" id="shop" hidden><div class="card"><div class="row" style="justify-content:space-between"><h2>🛒 商店</h2><button class="btn small" id="shopclose">✕</button></div>
+  <div class="note">目前金幣：<b id="shopgold" style="color:var(--gold)"></b>（護甲和藥水死亡後消失）</div><div id="shoplist"></div></div></div>
+
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

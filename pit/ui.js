@@ -1,5 +1,5 @@
-import * as C from './pit-core.js?v=2';
-import { startGame, setLoadout, setEditorOpen, settings, saveSettings, API, Sfx } from './game.js?v=2';
+import * as C from './pit-core.js?v=3';
+import { startGame, setLoadout, setEditorOpen, settings, saveSettings, API, Sfx } from './game.js?v=3';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -113,10 +113,12 @@ async function saveLoadouts() {
 // ───────── 模式 / 開始 ─────────
 function renderMode() {
   document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-  $('botsbox').hidden = mode !== 'ai';
+  $('botsbox').hidden = $('goldbox').hidden = mode !== 'ai';
 }
 $('mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; localStorage.setItem('pit_mode', mode); renderMode(); };
 $('bots').value = localStorage.getItem('pit_bots') || 8; $('botsn').textContent = $('bots').value;
+$('aigold').value = localStorage.getItem('pit_aigold') || '';
+$('aigold').oninput = () => localStorage.setItem('pit_aigold', $('aigold').value);
 $('bots').oninput = () => { $('botsn').textContent = $('bots').value; localStorage.setItem('pit_bots', $('bots').value); };
 $('start').onclick = async () => {
   if (inGame) return;
@@ -127,7 +129,7 @@ $('start').onclick = async () => {
   if (!offline && name !== profile.name) post('/save', { name }).catch(() => {});
   inGame = true;
   await startGame({
-    mode, name, loadout: current().loadout, bots: +$('bots').value, profile,
+    mode, name, loadout: current().loadout, bots: +$('bots').value, profile, gold: mode === 'ai' && $('aigold').value !== '' ? Math.max(0, Math.min(1e9, Math.floor(+$('aigold').value) || 0)) : undefined,
     openEditor: inSpawn => {
       if (!inSpawn) return alert('只能在空島（重生點）換套裝');
       document.exitPointerLock?.(); setEditorOpen(true);
@@ -153,16 +155,18 @@ async function loadOnline() {
 
 // ───────── 設定 ─────────
 function openSettings() {
-  $('sSens').value = settings.sens; $('sFov').value = settings.fov; $('sVol').value = settings.volume; $('sShadow').checked = settings.shadows; $('sBob').checked = settings.viewBob;
+  $('sSens').value = settings.sens; $('sFov').value = settings.fov; $('sVol').value = settings.volume; $('sShadow').checked = settings.shadows; $('sBob').checked = settings.viewBob; $('sFull').checked = settings.fullscreen;
   const show = () => { $('vSens').textContent = (+$('sSens').value).toFixed(2); $('vFov').textContent = $('sFov').value; $('vVol').textContent = Math.round($('sVol').value * 100) + '%'; };
   ['sSens', 'sFov', 'sVol'].forEach(id => $(id).oninput = show); show();
   $('settings').hidden = false;
+  if (inGame) { $('pause').hidden = true; setEditorOpen(true); } // 遊戲中開設定：先放開滑鼠，關掉時再鎖回去
 }
 $('settingsbtn').onclick = openSettings;
 $('pauseSettings').onclick = openSettings;
 $('sClose').onclick = () => {
-  Object.assign(settings, { sens: +$('sSens').value, fov: +$('sFov').value, volume: +$('sVol').value, shadows: $('sShadow').checked, viewBob: $('sBob').checked });
+  Object.assign(settings, { sens: +$('sSens').value, fov: +$('sFov').value, volume: +$('sVol').value, shadows: $('sShadow').checked, viewBob: $('sBob').checked, fullscreen: $('sFull').checked });
   saveSettings(); $('settings').hidden = true;
+  if (inGame) setEditorOpen(false);
 };
 
 $('name').value = localStorage.getItem('pit_name') || '';

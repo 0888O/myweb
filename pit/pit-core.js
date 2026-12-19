@@ -78,6 +78,10 @@ export const PRESETS = [
     sword: [['combo_heal', 3], ['lifesteal', 3], ['executioner', 2]],
     bow:   [['volley', 3], ['fletching', 3], ['quiver', 2]],
     armor: [['guard', 3], ['gold_boost', 3], ['golden_heart', 2]] } },
+  { key: 'miles', name: 'xxmilesgunnerxx（暫定）', color: '#7dffb0', loadout: {
+    sword: [['sharp', 3], ['lifesteal', 3], ['bounty_hunt', 2]],
+    bow:   [['overcharge', 3], ['fletching', 3], ['parasite', 2]],
+    armor: [['guard', 3], ['last_stand', 3], ['gold_boost', 2]] } },
   { key: 'gunner', name: '神射手', color: '#4fc3ff', loadout: {
     sword: [['sharp', 3], ['bounty_hunt', 2]],
     bow:   [['overcharge', 3], ['sniper', 3], ['quiver', 2]],
@@ -293,12 +297,13 @@ export function stepPhysics(map, e, wishX, wishZ, jump, dt) {
     e[ax] += d;
     if (blocked(map, e.x, e.y, e.z)) { e[ax] = old; if (ax === 'x') e.vx = 0; else e.vz = 0; e.hitWall = true; }
   }
-  e.y += e.vy * dt;
-  const s = blocked(map, e.x, e.y, e.z);
+  // 快速下墜時分段檢查，免得一步跨過整格地板（伺服器 20Hz 時一步可達 2.5 格）
+  const n = Math.max(1, Math.ceil(Math.abs(e.vy * dt) / 0.45));
   e.onGround = false;
-  if (s) {
-    if (e.vy <= 0) { e.y = s.t; e.onGround = true; } else e.y = s.b - PH;
-    e.vy = 0;
+  for (let i = 0; i < n; i++) {
+    e.y += e.vy * dt / n;
+    const s = blocked(map, e.x, e.y, e.z);
+    if (s) { if (e.vy <= 0) { e.y = s.t; e.onGround = true; } else e.y = s.b - PH; e.vy = 0; break; }
   }
   if (e.y < -30) { e.y = SPAWN_Y; e.x = 0; e.z = 0; }
 }
@@ -516,8 +521,12 @@ export class Arena {
     Object.assign(p, { alive: true, maxHp: maxHpOf(p.loadout), chest: 0, boots: 0, dsword: 0, extraArmor: 0, firstAid: 0, arrows: START_ARROWS, apples: 0, absorb: 0,
       strengthUntil: 0, speedUntil: 0, regenUntil: 0, regen2Until: 0, lastHurt: -99, lifeKills: 0, phoenixUsed: false, hits: 0, eatStart: 0 });
     p.hp = p.maxHp;
-    const a = this.rand() * Math.PI * 2, r = HOLE_R + 2 + this.rand() * (SPAWN_R - HOLE_R - 4);
-    p.x = Math.cos(a) * r; p.z = Math.sin(a) * r; p.y = SPAWN_Y; p.vx = p.vy = p.vz = 0;
+    for (let i = 0; i < 30; i++) { // 找一個不會卡進牆或燈柱的位置
+      const a = this.rand() * Math.PI * 2, r = HOLE_R + 2 + this.rand() * (SPAWN_R - HOLE_R - 5.5);
+      p.x = Math.cos(a) * r; p.z = Math.sin(a) * r;
+      if (!blocked(this.map, p.x, SPAWN_Y, p.z)) break;
+    }
+    p.y = SPAWN_Y; p.vx = p.vy = p.vz = 0;
     if (p.ai) p.ai.wander = null;
     this.h.broadcast({ t: 'respawn', pid: p.pid, p: [p.x, p.y, p.z] }); this.sendSelf(p);
     this.h.broadcast({ t: 'roster', p: this.pub(p) });
@@ -583,7 +592,7 @@ export class Arena {
 
 // ───────────────────────── AI ─────────────────────────
 export class BotBrain {
-  constructor(p, rand) { this.p = p; this.rand = rand; this.target = null; this.retarget = 0; this.strafe = 1; this.strafeT = 0; this.draw = 0; this.skill = 0.55 + rand() * 0.4; this.jumpT = 0; this.wander = null; }
+  constructor(p, rand) { this.p = p; this.rand = rand; this.target = null; this.retarget = 0; this.strafe = 1; this.strafeT = 0; this.draw = 0; this.skill = 0.55 + rand() * 0.4; this.jumpT = 0; this.wander = null; this.detour = 0; this.detourDir = 1; this.stuckCount = 0; }
   update(arena, dt) {
     const p = this.p, map = arena.map, R = this.rand;
     if ((this.retarget -= dt) <= 0) {
@@ -648,7 +657,21 @@ export class BotBrain {
       const dx = this.wander.x - p.x, dz = this.wander.z - p.z, d = Math.hypot(dx, dz) || 1;
       wx = dx / d * sp * 0.6; wz = dz / d * sp * 0.6; p.yaw = Math.atan2(-dx, -dz);
     }
+    if (this.detour > 0) { // 繞路：把前進方向轉 90 度
+      this.detour -= dt; const s = this.detourDir; [wx, wz] = [-wz * s, wx * s];
+    }
+    const moved = Math.hypot(p.x - (this.lastX ?? p.x), p.z - (this.lastZ ?? p.z)); this.lastX = p.x; this.lastZ = p.z;
+    const wish = Math.hypot(wx, wz);
+    if (wish > 0.5 && (p.hitWall || moved < wish * dt * 0.2)) this.stuckT = (this.stuckT || 0) + dt; else this.stuckT = Math.max(0, (this.stuckT || 0) - dt * 2);
     if (p.hitWall && p.onGround) jump = true;
+    if (this.stuckT > 0.6) { // 跳不過去（樹幹、牆）：繞路，換目標
+      // 連續卡住就沿同一邊繞，而且越繞越遠，才繞得過寬牆
+      if (this.stuckCount === 0) this.detourDir = R() < 0.5 ? -1 : 1;
+      this.stuckCount++; this.stuckT = 0; this.detour = 0.8 * this.stuckCount + R() * 0.5;
+      this.wander = null;
+      if (this.stuckCount > 5) { this.stuckCount = 0; this.target = null; this.detourDir = -this.detourDir; }
+    } else if (this.detour <= 0 && moved > wish * dt * 0.6 && !p.hitWall) this.stuckFree = (this.stuckFree || 0) + dt;
+    if ((this.stuckFree || 0) > 2) { this.stuckFree = 0; this.stuckCount = 0; } // 順利走了 2 秒才重置
     if (p.kbx) { p.vx += p.kbx; p.vz += p.kbz; p.vy = Math.max(p.vy, p.kby); p.onGround = false; p.kbx = p.kbz = p.kby = 0; }
     stepPhysics(map, p, wx, wz, jump, dt);
     if (Math.hypot(p.x, p.z) > ARENA_R - 1) { const a = Math.atan2(p.z, p.x); p.x = Math.cos(a) * (ARENA_R - 1); p.z = Math.sin(a) * (ARENA_R - 1); }

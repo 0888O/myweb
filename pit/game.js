@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import * as C from './pit-core.js?v=2';
-import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js?v=2';
-import { KINDS, DEFAULT_INV, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js?v=2';
+import * as C from './pit-core.js?v=3';
+import { blockMaterial, TRANSPARENT, faceTexture } from './textures.js?v=3';
+import { KINDS, DEFAULT_INV, iconURL, itemInfo, armorSlots, tooltipHTML, TIER_HEX } from './items.js?v=3';
 
 const $ = id => document.getElementById(id);
 export const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://pit-api.08home.com';
-export const settings = Object.assign({ sens: 1, fov: 70, volume: 0.6, shadows: true, viewBob: true }, JSON.parse(localStorage.getItem('pit_settings') || '{}'));
+export const settings = Object.assign({ sens: 1, fov: 70, volume: 0.6, shadows: true, viewBob: true, fullscreen: true }, JSON.parse(localStorage.getItem('pit_settings') || '{}'));
 export const saveSettings = () => { localStorage.setItem('pit_settings', JSON.stringify(settings)); applySettings(); };
 
 // ───────────────────────── 音效（合成，不用音檔） ─────────────────────────
@@ -276,14 +276,18 @@ class LocalNet {
     this.q = []; this.mode = 'ai';
     this.arena = new C.Arena({ send: (pid, m) => { if (pid === this.me) this.q.push(m); }, broadcast: m => this.q.push(m) }, { map: WORLD.map });
     this.me = this.arena.nextId;
-    this.arena.join({ name: opts.name, loadout: opts.loadout, gold: opts.profile.gold, xp: opts.profile.xp, prestige: opts.profile.prestige });
+    this.arena.join({ name: opts.name, loadout: opts.loadout, gold: opts.gold ?? opts.profile.gold, xp: opts.profile.xp, prestige: opts.profile.prestige });
     const p = this.arena.players.get(this.me); this.saved = { gold: p.gold, xp: p.xp, kills: 0 };
     for (let i = 0; i < opts.bots; i++) this.arena.addBot();
     this.iv = setInterval(() => { this.arena.tick(0.05); this.q.push(this.arena.snapshot()); }, 50);
     this.rep = setInterval(() => this.report(), 30000);
     this.ready = Promise.resolve();
   }
-  send(m) { this.arena.handle(this.me, m); }
+  send(m) {
+    const g = m.t === 'chat' && /^\/gold\s+(\d+)$/.exec(m.text.trim()); // AI 模式：/gold 數字 設定自己的金幣
+    if (g) { const p = this.arena.players.get(this.me), v = Math.min(1e9, +g[1]); this.saved.gold += v - p.gold; p.gold = v; this.arena.sendSelf(p); this.q.push({ t: 'msg', text: `金幣設為 ${v.toLocaleString()}g（不會存到排行榜）` }); return; }
+    this.arena.handle(this.me, m);
+  }
   drain() { const q = this.q; this.q = []; return q; }
   report(keepalive = false) {
     const p = this.arena.players.get(this.me); if (!p) return;
@@ -352,6 +356,7 @@ export function stopGame() {
   const exit = G.opts.onExit; G = null;
   for (const id of ['hud', 'pause', 'shop', 'inv']) $(id).hidden = true;
   document.exitPointerLock?.();
+  navigator.keyboard?.unlock?.(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   exit?.();
 }
 
@@ -539,7 +544,13 @@ function updateViewmodel(now, dt, moving) {
 
 // ───────────────────────── 輸入 ─────────────────────────
 const locked = () => document.pointerLockElement === canvas || window.__pitTest;
+const LOCK_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyT', 'KeyN', 'KeyR', 'KeyQ', 'KeyF', 'KeyB', 'KeyL', 'KeyP', 'KeyH', 'KeyJ', 'KeyD', 'Tab', 'Space', 'F5', ...'123456789'.split('').map(n => 'Digit' + n)];
+function enterFullscreen() {
+  if (!settings.fullscreen || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => navigator.keyboard?.lock?.(LOCK_KEYS)).catch(() => {});
+}
 function lockPointer() {
+  enterFullscreen();
   // unadjustedMovement：拿 Windows 的原始滑鼠輸入，避免指標加速讓視角突然亂甩
   const plain = () => { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch {} };
   try { const p = canvas.requestPointerLock?.({ unadjustedMovement: true }); if (p?.catch) p.catch(plain); } catch { plain(); }
@@ -552,6 +563,7 @@ addEventListener('keydown', e => {
     else if (e.key === 'Escape') closeChat();
     return;
   }
+  if (e.ctrlKey || e.altKey || e.metaKey || e.code === 'Space' || e.code === 'Tab' || (/^F\d+$/.test(e.code) && e.code !== 'F11' && e.code !== 'F12')) e.preventDefault();
   if (G.invOpen) {
     if (e.code === 'KeyE' || e.code === 'Escape') closeInv();
     else if (/^Digit[1-9]$/.test(e.code) && G.hover != null) { const j = +e.code.slice(5) - 1, i = G.hover; [G.inv[i], G.inv[j]] = [G.inv[j], G.inv[i]]; renderInv(); }
@@ -587,7 +599,8 @@ addEventListener('mousemove', e => {
   const k = 0.0022 * settings.sens * (G.drawing ? 0.6 : 1);
   G.yaw -= e.movementX * k; G.pitch = Math.max(-1.55, Math.min(1.55, G.pitch - e.movementY * k));
 });
-addEventListener('wheel', e => { if (G && locked() && !G.invOpen) setSlot(G.slot + Math.sign(e.deltaY)); });
+addEventListener('wheel', e => { if (!G) return; if (e.ctrlKey || locked()) e.preventDefault(); if (locked() && !G.invOpen) setSlot(G.slot + Math.sign(e.deltaY)); }, { passive: false });
+addEventListener('beforeunload', e => { if (G && !window.__pitTest) { e.preventDefault(); e.returnValue = ''; } }); // 誤按 Ctrl+W 時先問一下
 canvas.addEventListener('mousedown', e => {
   if (!G) return;
   if (!locked()) { lockPointer(); return; }
